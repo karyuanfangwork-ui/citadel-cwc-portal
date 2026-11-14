@@ -225,8 +225,11 @@ describe('Operation Control Registry', () => {
         && (op.path.includes('/credit/rating-bands/band-sets/')
           || op.path.includes('/credit/rule-config-sets/')
           || op.path.includes('/credit/scorecard-versions/'));
+      const isAdminOverride = op.method === 'PUT'
+        && op.path.endsWith('/executive-approver-choice/admin-override')
+        && op.coarsePermission === 'ADMIN';
       expect(
-        isDelete || isExport || isFileUpload || isFileDownload || isAdminDelete || isDeptDelete || isPrivilegeOp || isAdminRead || isAssetDelete || isCreditSensitiveOp || isCreditGovernanceTransition,
+        isDelete || isExport || isFileUpload || isFileDownload || isAdminDelete || isDeptDelete || isPrivilegeOp || isAdminRead || isAssetDelete || isCreditSensitiveOp || isCreditGovernanceTransition || isAdminOverride,
       ).toBe(true);
     }
   });

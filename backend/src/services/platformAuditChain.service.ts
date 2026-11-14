@@ -91,6 +91,13 @@ export class PlatformAuditChainService {
 
   static async appendEvent(input: PlatformAuditAppendInput, tx?: TransactionClient): Promise<string> {
     const client = tx ?? prisma;
+    if (tx) {
+      if (typeof client.$executeRaw !== 'function') {
+        throw new Error('PLATFORM_AUDIT_LOCK_UNAVAILABLE: transaction client cannot serialize audit appends');
+      }
+      const lockKeys = this.resourceLockKeys(input);
+      await client.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(${lockKeys[0]}, ${lockKeys[1]})`);
+    }
     const where: Record<string, unknown> = {
       tenantId: input.tenantId,
       resourceType: input.resourceType,
@@ -151,6 +158,13 @@ export class PlatformAuditChainService {
     }
 
     return id;
+  }
+
+  private static resourceLockKeys(input: PlatformAuditAppendInput): [number, number] {
+    const digest = crypto.createHash('sha256')
+      .update(`${input.tenantId}:${input.resourceType}:${input.resourceId ?? ''}`)
+      .digest();
+    return [digest.readInt32BE(0), digest.readInt32BE(4)];
   }
 
   private static async findLastEventViaRawSql(

@@ -1,5 +1,11 @@
 # Change Log
 
+## 2026-11-14
+
+### HR executive approver admin override
+
+- Add an administrator-only, requester-authorized Group DCEO override for pre-routing new-hiring requests, with a required audit reason, requester-confirmation attestation, optimistic version check, request activity, audit log, and tamper-evident platform audit event. Serialize transactional audit-chain appends by resource. Preserve the request status, assignment, and approval rows; block changes after executive routing.
+
 ## 2026-11-13
 
 ### HR hiring-manager decision visibility

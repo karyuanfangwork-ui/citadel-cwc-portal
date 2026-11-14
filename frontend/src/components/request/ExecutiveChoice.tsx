@@ -11,18 +11,19 @@ interface Props {
   onChange: (value: ExecutiveSelection | null) => void;
   disabled?: boolean;
   excludeUserId?: string;
+  allowedRole?: ExecutiveRole;
 }
 
-export default function ExecutiveChoice({ value, onChange, disabled, excludeUserId }: Props) {
+export default function ExecutiveChoice({ value, onChange, disabled, excludeUserId, allowedRole }: Props) {
   const [options, setOptions] = useState<EligibleExecutive[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
     let mounted = true;
     hrExecutiveChoiceService.list()
-      .then(users => { if (mounted) { const available = users.filter(u => u.id !== excludeUserId); setOptions(available); setError(available.length ? '' : 'No eligible executive is available. Contact your administrator.'); } })
+      .then(users => { if (mounted) { const available = users.filter(u => u.id !== excludeUserId && (!allowedRole || u.executiveApproverRole === allowedRole)); setOptions(available); setError(available.length ? '' : 'No eligible executive is available. Contact your administrator.'); } })
       .catch(() => { if (mounted) setError('Could not load eligible executives. Please retry.'); });
     return () => { mounted = false; };
-  }, [excludeUserId]);
+  }, [excludeUserId, allowedRole]);
   useEffect(() => {
     if (value && options.length > 0 && !options.some(u => u.id === value.executiveApproverId && u.executiveApproverRole === value.executiveApproverRole)) {
       onChange(null);
@@ -37,10 +38,10 @@ export default function ExecutiveChoice({ value, onChange, disabled, excludeUser
         const option = options.find(u => `${u.executiveApproverRole}:${u.id}` === event.target.value);
         onChange(option ? { executiveApproverId: option.id, executiveApproverRole: option.executiveApproverRole } : null);
       }}>
-      <option value="">Select CEO or Group Deputy CEO…</option>
+      <option value="">{allowedRole === 'GROUP_DCEO' ? 'Select a Group Deputy CEO…' : 'Select CEO or Group Deputy CEO…'}</option>
       {options.map(person => <option key={`${person.executiveApproverRole}:${person.id}`} value={`${person.executiveApproverRole}:${person.id}`}>{executiveLabel(person)}</option>)}
     </select>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    <p className="text-xs text-text-secondary">HR will route this request to the person you select.</p>
+    <p className="text-xs text-text-secondary">{allowedRole === 'GROUP_DCEO' ? 'Only active Group Deputy CEOs are available for this override.' : 'HR will route this request to the person you select.'}</p>
   </div>;
 }

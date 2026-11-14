@@ -4,13 +4,18 @@ import { getAgentDashboardController } from '../controllers/agent-dashboard.cont
 import { exportRequestPdf } from '../controllers/requestPdf.controller';
 import { exportRequestsXlsx } from '../controllers/requestExport.controller';
 import participantRoutes from './participant.routes';
-import { authenticate, requirePermission } from '../middleware/auth.middleware';
+import { authenticate, authorize, requirePermission } from '../middleware/auth.middleware';
 import { validate } from '../middleware/validate.middleware';
 import { uploadSingleFile } from '../middleware/upload.middleware';
 import { authorizeResource, loadRequestScopeFromParam } from '../middleware/authorizeResource.middleware';
 import { createRequestSchema, updateRequestSchema, addActivitySchema } from '../validators/request.validator';
 import { agentDashboardQuerySchema } from '../validators/agent-dashboard.validator';
-import { hrExecutiveChoiceSchema, putHrExecutiveApproverChoice } from '../controllers/hrExecutiveChoice.controller';
+import {
+    hrExecutiveApproverOverrideSchema,
+    hrExecutiveChoiceSchema,
+    overrideHrExecutiveApproverChoice,
+    putHrExecutiveApproverChoice,
+} from '../controllers/hrExecutiveChoice.controller';
 
 const router = Router();
 
@@ -79,6 +84,14 @@ router.get('/:id', authorizeResource(loadRequestScopeFromParam('id'), 'read'), r
 
 // Requester-only pre-routing choice; authorization is checked against the request itself.
 router.put('/:id/executive-approver-choice', validate(hrExecutiveChoiceSchema), putHrExecutiveApproverChoice);
+
+// Admin override is limited to pre-routing NEW_HIRING requests and is audited with a required reason.
+router.put(
+    '/:id/executive-approver-choice/admin-override',
+    authorize('ADMIN'),
+    validate(hrExecutiveApproverOverrideSchema),
+    overrideHrExecutiveApproverChoice
+);
 
 /**
  * @route   PUT /api/v1/requests/:id

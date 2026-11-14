@@ -17,6 +17,15 @@ export const hrExecutiveChoiceService = {
     const response = await apiClient.put(`/requests/${requestId}/executive-approver-choice`, choice);
     return response.data.data.request;
   },
+  async adminOverride(requestId: string, override: {
+    executiveApproverId: string;
+    version: number;
+    reason: string;
+    requesterApprovalConfirmed: true;
+  }) {
+    const response = await apiClient.put(`/requests/${requestId}/executive-approver-choice/admin-override`, override);
+    return response.data.data.request;
+  },
 };
 
 export const executiveLabel = (person: EligibleExecutive) =>

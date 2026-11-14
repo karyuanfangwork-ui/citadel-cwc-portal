@@ -27,7 +27,7 @@ describe('PlatformAuditChainService', () => {
 
     expect(eventId).toMatch(/^[0-9a-f-]{36}$/);
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
   });
 
   it('uses the Prisma model delegate when available', async () => {
@@ -51,6 +51,7 @@ describe('PlatformAuditChainService', () => {
     expect(tx.platformAuditEvent.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.platformAuditEvent.create).toHaveBeenCalledTimes(1);
     expect(tx.$queryRaw).not.toHaveBeenCalled();
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.platformAuditEvent.findFirst.mock.invocationCallOrder[0]);
   });
 });

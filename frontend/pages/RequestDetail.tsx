@@ -136,7 +136,7 @@ const RequestDetailContainer: React.FC = () => {
 
             {/* ─── 2-Pane Cockpit Layout ─── */}
             {request.requestType?.code === 'NEW_HIRING' && request.serviceDesk?.code === 'HR' && (
-                <HrExecutiveChoiceCard request={request} currentUserId={user?.id} onSaved={rq.fetchRequestData} />
+                <HrExecutiveChoiceCard request={request} currentUserId={user?.id} currentUserRoles={user?.roles} onSaved={rq.fetchRequestData} />
             )}
             <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
 
