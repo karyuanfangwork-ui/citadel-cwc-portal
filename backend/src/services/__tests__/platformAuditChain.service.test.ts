@@ -53,5 +53,7 @@ describe('PlatformAuditChainService', () => {
     expect(tx.$queryRaw).not.toHaveBeenCalled();
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.platformAuditEvent.findFirst.mock.invocationCallOrder[0]);
+    const lockStatement = tx.$executeRaw.mock.calls[0][0] as { sql: string };
+    expect(lockStatement.sql).toMatch(/pg_advisory_xact_lock\([^)]*::int4[^)]*::int4\)/);
   });
 });

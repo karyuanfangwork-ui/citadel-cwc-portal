@@ -96,7 +96,7 @@ export class PlatformAuditChainService {
         throw new Error('PLATFORM_AUDIT_LOCK_UNAVAILABLE: transaction client cannot serialize audit appends');
       }
       const lockKeys = this.resourceLockKeys(input);
-      await client.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(${lockKeys[0]}, ${lockKeys[1]})`);
+      await client.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(${lockKeys[0]}::int4, ${lockKeys[1]}::int4)`);
     }
     const where: Record<string, unknown> = {
       tenantId: input.tenantId,
