@@ -228,8 +228,10 @@ describe('Operation Control Registry', () => {
       const isAdminOverride = op.method === 'PUT'
         && op.path.endsWith('/executive-approver-choice/admin-override')
         && op.coarsePermission === 'ADMIN';
+      const isHistoricalMaintenance = op.path.startsWith('/requests/maintenance/historical-hr-ceo/:reference/')
+        && op.coarsePermission === 'ADMIN';
       expect(
-        isDelete || isExport || isFileUpload || isFileDownload || isAdminDelete || isDeptDelete || isPrivilegeOp || isAdminRead || isAssetDelete || isCreditSensitiveOp || isCreditGovernanceTransition || isAdminOverride,
+        isDelete || isExport || isFileUpload || isFileDownload || isAdminDelete || isDeptDelete || isPrivilegeOp || isAdminRead || isAssetDelete || isCreditSensitiveOp || isCreditGovernanceTransition || isAdminOverride || isHistoricalMaintenance,
       ).toBe(true);
     }
   });

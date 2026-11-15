@@ -16,6 +16,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'escalationRule', 'systemSetting', 'featureFlag', 'notificationTemplate',
   'webhookSubscription',
   'requestCounter',
+  'historicalHrCeoAuthorization',
   'approvalPolicy',
   'approvalStep',
   'approvalMatrix',

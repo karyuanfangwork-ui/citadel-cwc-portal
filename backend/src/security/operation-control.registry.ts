@@ -415,6 +415,27 @@ export const operationControls: OperationControl[] = [
     auditFindingIds: [8, 10, 12, 16],
   },
   {
+    method: 'GET', path: '/requests/maintenance/historical-hr-ceo/:reference/preview',
+    owner: 'Requests', authentication: 'user', coarsePermission: 'ADMIN',
+    resourcePolicy: 'request:historical-hr-ceo-exact-tenant-preview',
+    validation: 'exactHistoricalHrCeoReference', responseSchema: 'HistoricalHrCeoPreview',
+    rateTier: 'sensitive', auditEvent: 'request.historicalHrCeo.preview', auditFindingIds: [8, 10, 12],
+  },
+  {
+    method: 'POST', path: '/requests/maintenance/historical-hr-ceo/:reference/authorize',
+    owner: 'Requests', authentication: 'user', coarsePermission: 'ADMIN',
+    resourcePolicy: 'request:historical-hr-ceo-distinct-authorizer',
+    validation: 'historicalHrCeoAuthorizationSchema', responseSchema: 'HistoricalHrCeoAuthorization',
+    rateTier: 'sensitive', auditEvent: 'request.historicalHrCeo.authorized', auditFindingIds: [8, 10, 12, 55],
+  },
+  {
+    method: 'POST', path: '/requests/maintenance/historical-hr-ceo/:reference/execute',
+    owner: 'Requests', authentication: 'user', coarsePermission: 'ADMIN',
+    resourcePolicy: 'request:historical-hr-ceo-distinct-executor',
+    validation: 'historicalHrCeoExecutionSchema', responseSchema: 'HistoricalHrCeoExecution',
+    rateTier: 'sensitive', auditEvent: 'request.historicalHrCeo.reconciled', auditFindingIds: [8, 10, 12, 55],
+  },
+  {
     method: 'PUT',
     path: '/requests/:id/executive-approver-choice',
     owner: 'Requests',

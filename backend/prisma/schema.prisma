@@ -1055,6 +1055,31 @@ model WorkflowCommandResult {
   @@map("workflow_command_results")
 }
 
+// Append-only, one-use-by-request business authorization for the two named HR tickets.
+// The migration denies UPDATE/DELETE at the database level; consumption is proved by
+// request status/version plus the unique execution chain marker, not a mutable flag.
+model HistoricalHrCeoAuthorization {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  requestId       String   @unique @map("request_id") @db.Uuid
+  referenceNumber String   @map("reference_number") @db.VarChar(50)
+  expectedVersion Int      @map("expected_version")
+  approvalId      String   @map("approval_id") @db.Uuid
+  ceoId           String   @map("ceo_id") @db.Uuid
+  workflowVersion Int      @map("workflow_version")
+  evidenceHash    String   @map("evidence_hash") @db.VarChar(64)
+  authorizerId    String   @map("authorizer_id") @db.Uuid
+  executorId      String   @map("executor_id") @db.Uuid
+  reason          String   @db.VarChar(500)
+  expiresAt       DateTime @map("expires_at") @db.Timestamp(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, referenceNumber])
+  @@map("historical_hr_ceo_authorizations")
+}
+
 // P04 Task 15: Transactional outbox for reliable event publishing
 enum OutboxEventStatus {
   PENDING
@@ -1294,6 +1319,7 @@ model Request {
 
   // P04 Task 15: Immutable workflow history
   workflowHistory     WorkflowHistory[]
+  historicalHrCeoAuthorization HistoricalHrCeoAuthorization?
   slaClocks           SlaClock[]
   slaTimerJobs        SlaTimerJob[]
   slaEscalationEvents SlaEscalationEvent[]

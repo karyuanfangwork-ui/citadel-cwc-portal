@@ -35,6 +35,8 @@
     "exclude": [
         "node_modules",
         "dist",
+        "src/scripts/reconcile-historical-hr-ceo.ts",
+        "src/scripts/rehearse-historical-hr-ceo.ts",
         "**/*.test.ts",
         "**/*.spec.ts"
     ]

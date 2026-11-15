@@ -1,5 +1,40 @@
 # Change Log
 
+## 2026-11-15
+
+### Historical HR recovery policy-scope parity
+
+- Resolve both the CEO decision and HR follow-up compiled transitions in the runtime's exact tenant/workflow → tenant/global → global/workflow → global/global precedence. Deny recovery if an effective broader rule shadows the active HR edge for the assigned agent, and bind the selected follow-up rule into the immutable authorization digest. Preserve the two-ticket allowlist and disabled production write gate.
+- Release gate: the isolated full suite remains red only in two pre-existing credit audit-chain suites (four tests); the user approved a narrow HR-only code-release exception, not a credit repair or any live ticket mutation.
+
+### Historical HR follow-up eligibility gate
+
+- Require the selected compiled `CEO_APPROVED → JOB_POSTED` rule to admit the ticket's assigned HR agent before permitting an old-ticket recovery. Bind that effective follow-up rule into the immutable authorization evidence digest and verify the actor-filtered next action through authenticated HTTP on the isolated restore. Preserve the production tickets and disabled maintenance setting.
+
+### Isolated HR recovery release-path verification
+
+- Exercise the new two-administrator control on a named disposable restore through a real transaction (including injected audit failure and rollback) and authenticated HTTP for both allowed/denied actors; preserve original approvals and the sibling request. Exclude rehearsal scripts from backend Docker context and TypeScript production compilation. Require a preflight-pinned PostgreSQL system identifier in addition to the database name/endpoint before maintenance writes; leave the production flag and operator lists unset. No production ticket or release changed.
+
+### Historical HR CEO evidence and database pinning
+
+- Fail closed on authorization and execution unless the current database and production connection endpoint match the dedicated maintenance target (or the exact isolated test clone in test mode). Bind the immutable per-ticket proof to a digest of the original CEO approval content/timestamps, active decision and HR follow-up edges, and effective compiled policy; recheck the digest inside the workflow command before changing status. Preserve the original approval and requester choice. Local code only; no production settings, migration, ticket or release changed.
+
+### Historical HR CEO designated-operator safeguard
+
+- Require explicit, valid authorizer and executor UUID allowlists as well as active tenant ADMIN roles for the two-ticket recovery control; a maintenance flag alone cannot enable writes. Recheck both identities in the shared command before status mutation. The preview remains read-only, and no production ticket, migration, or release was changed.
+
+### Exact-record two-administrator HR CEO maintenance recovery (local code only)
+
+- Add disabled-by-default ADMIN authorizer and distinct ADMIN executor endpoints for HR-00007/HR-00008, extending the read-only preview. Persist an append-only, one-per-request authorization bound to tenant, reference, request version, original approved CEO row/identity, workflow version, reason, executor, and expiry. Revalidate in the execution transaction and atomically advance status/SLA/history/activity/audit/outbox/platform chain without changing the original approval, inventing a requester selection, or attributing a new CEO decision. Retire the rehearsal-only caller-controlled command hook. Register all three maintenance routes in operation controls. No production/shared database writes, migration application, flag activation, commit, push, or deployment performed; live execution remains gated by separate review and per-ticket business authorization.
+
+### Historical HR CEO recovery: authenticated technical preview only
+
+- Add a tenant-scoped ADMIN-only, exact-reference read-only preview for HR-00007/HR-00008 at `GET /api/v1/requests/maintenance/historical-hr-ceo/:reference/preview`. It checks the pending request, original CEO approval, replay evidence and active/compiled workflow policy; `applyEnabled` is always false and no production mutation route is exposed. The existing local rehearsal script and shared-command hook remain local-only and must be excluded from any release. Recovery apply is blocked pending independent per-ticket business authorization and review of system attribution/guard semantics; production data is unchanged.
+
+### Isolated historical HR CEO reconciliation rehearsal
+
+- Restrict the local-only HR-00007/HR-00008 preview and single-ticket recovery tool to the named disposable production-restore database; reject the shared `help_center` and non-loopback URLs. Add a real-DB rehearsal harness covering stale-version rejection, post-command audit-failure rollback, unchanged original approval and sibling, system-attributed history/activity/audit, SLA resume, outbox and chain validity. Document the production-safe operator mechanism and release blockers in `HR_CEO_REHEARSAL_20261115.md`. The shared command hook and scripts are rehearsal-only and must not ship in the production code release; production data is unchanged.
+
 ## 2026-11-14
 
 ### HR executive approver admin override

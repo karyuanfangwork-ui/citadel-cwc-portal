@@ -5,6 +5,16 @@ const routeKey = (method: string, path: string): string =>
   `${method} ${normalizePath(path)}`;
 
 describe('Operation control route coverage', () => {
+  it('explicitly registers the exact-record HR maintenance preview, approval, and execution operations', () => {
+    for (const [method, suffix] of [
+      ['GET', '/preview'], ['POST', '/authorize'], ['POST', '/execute'],
+    ]) {
+      expect(operationControls).toEqual(expect.arrayContaining([expect.objectContaining({
+        method, path: `/requests/maintenance/historical-hr-ceo/:reference${suffix}`,
+        coarsePermission: 'ADMIN', rateTier: 'sensitive',
+      })]));
+    }
+  });
   it('has exact bidirectional parity with the live Express route inventory', () => {
     const routeKeys = extractAllRoutes().map((route) => routeKey(route.method, route.path));
     const controlKeys = operationControls.map((control) => routeKey(control.method, control.path));

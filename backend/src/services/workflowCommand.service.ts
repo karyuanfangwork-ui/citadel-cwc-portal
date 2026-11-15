@@ -9,6 +9,9 @@
 import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { assertHrExecutiveTransition } from './hrExecutiveTransitionPolicy';
+import { previewHistoricalHrCeo } from './historicalHrCeoPreview.service';
+import { assertHistoricalHrCeoOperator } from './historicalHrCeoOperator';
+import { assertHistoricalHrCeoDatabase } from './historicalHrCeoDatabase';
 import { RequestStatus } from '../constants/requestStatusCompat';
 
 import { AppError } from '../middleware/error.middleware';
@@ -23,6 +26,10 @@ export interface WorkflowCommand {
     expectedVersion: number;
     actorId?: string;
     actorName?: string;
+    /** Retired local rehearsal input: always rejected by the shared command. */
+    historicalApprovalActorId?: string;
+    /** Persisted, immutable per-ticket authorization; validated again inside this transaction. */
+    recoveryAuthorizationId?: string;
     source?: string;
     comment?: string;
     metadata?: Record<string, unknown>;
@@ -153,6 +160,8 @@ export async function executeWorkflowCommandInTransaction(
         expectedVersion,
         actorId,
         actorName,
+        historicalApprovalActorId,
+        recoveryAuthorizationId,
         source = 'unknown',
         comment,
         metadata,
@@ -171,6 +180,16 @@ export async function executeWorkflowCommandInTransaction(
         }
     }
 
+    if (historicalApprovalActorId) throw new AppError('Legacy historical approval actor override is disabled', 403);
+    if (recoveryAuthorizationId && process.env.HR_HISTORICAL_CEO_MAINTENANCE_ENABLED !== 'true') {
+        throw new AppError('Historical HR CEO maintenance is disabled', 503);
+    }
+    if (recoveryAuthorizationId && (source !== 'hr.historical-ceo-reconciliation' ||
+        fromStatus !== 'PENDING_CEO_APPROVAL' || toStatus !== 'CEO_APPROVED' || expectedVersion !== 2 ||
+        !actorId || slaTransition !== 'RESUME' || idempotencyKey || transactionMutations ||
+        skipNotifications || Object.keys(requestPatch).length)) {
+        throw new AppError('Historical recovery command scope mismatch', 403);
+    }
     const commandHash = commandFingerprint(command);
     const result = await (async () => {
         if (idempotencyKey) {
@@ -189,6 +208,10 @@ export async function executeWorkflowCommandInTransaction(
             where: { id: requestId, tenantId },
             select: {
                 id: true,
+                referenceNumber: true,
+                tenantId: true,
+                requesterId: true,
+                deletedAt: true,
                 departmentId: true,
                 status: true,
                 version: true,
@@ -201,7 +224,43 @@ export async function executeWorkflowCommandInTransaction(
             },
         });
         if (!current) throw new AppError('Request not found', 404);
-        assertHrExecutiveTransition(current, toStatus, actorId ?? '', Boolean(transactionMutations));
+        let historicalRecovery = false;
+        if (recoveryAuthorizationId) {
+            await assertHistoricalHrCeoDatabase(tx);
+            const proof = await tx.historicalHrCeoAuthorization.findFirst({ where: { id: recoveryAuthorizationId, tenantId, requestId } });
+            if (!proof || proof.tenantId !== tenantId || proof.requestId !== requestId ||
+                !['HR-00007', 'HR-00008'].includes(current.referenceNumber) ||
+                proof.referenceNumber !== current.referenceNumber || proof.expectedVersion !== expectedVersion ||
+                proof.ceoId !== '8665bbdf-9252-4cf5-a61f-86430d6630a3' ||
+                proof.executorId !== actorId || proof.authorizerId === actorId ||
+                proof.authorizerId === proof.ceoId || actorId === proof.ceoId || actorId === current.requesterId ||
+                proof.expiresAt <= new Date() || current.deletedAt || current.version !== 2 ||
+                current.status !== 'PENDING_CEO_APPROVAL' || current.requestType?.code !== 'NEW_HIRING' ||
+                current.executiveApproverId || current.executiveApproverRole || metadata?.approvalId !== proof.approvalId) {
+                throw new AppError('Historical recovery authorization or request snapshot changed', 409);
+            }
+            const evidence = await previewHistoricalHrCeo(tx, tenantId, current.referenceNumber);
+            if (!evidence.eligible || evidence.requestId !== requestId || evidence.expectedVersion !== expectedVersion ||
+                evidence.approvalId !== proof.approvalId || evidence.workflowVersion !== proof.workflowVersion ||
+                !evidence.evidenceHash || evidence.evidenceHash !== proof.evidenceHash) {
+                throw new AppError('Historical recovery graph or CEO evidence changed', 409);
+            }
+            const [rows, executor, authorizer] = await Promise.all([
+                tx.requestApproval.findMany({ where: { requestId, approverType: { in: ['CEO', 'GROUP_DCEO'] } }, select: { id: true, approverId: true, approverType: true, status: true } }),
+                tx.user.findFirst({ where: { id: actorId, tenantId, isActive: true, roles: { some: { role: { name: 'ADMIN' } } } }, select: { id: true } }),
+                tx.user.findFirst({ where: { id: proof.authorizerId, tenantId, isActive: true, roles: { some: { role: { name: 'ADMIN' } } } }, select: { id: true } }),
+            ]);
+            if (!executor || !authorizer || rows.length !== 1 || rows[0].id !== proof.approvalId ||
+                rows[0].approverId !== proof.ceoId || rows[0].approverType !== 'CEO' || rows[0].status !== 'APPROVED') {
+                throw new AppError('Historical recovery approval or administrator identity changed', 409);
+            }
+            historicalRecovery = true;
+            assertHistoricalHrCeoOperator(actorId!, 'EXECUTOR');
+            assertHistoricalHrCeoOperator(proof.authorizerId, 'AUTHORIZER');
+        }
+        // Only the exact, independently authorized, already-approved decision may
+        // use this path. Never fill the requester's null choice or claim a new CEO decision.
+        if (!historicalRecovery) assertHrExecutiveTransition(current, toStatus, actorId ?? '', Boolean(transactionMutations));
 
         const now = new Date();
         const atomicPatch: Record<string, unknown> = { ...requestPatch };
@@ -389,7 +448,7 @@ export async function executeWorkflowCommandInTransaction(
 
         // A callback's presence is not evidence that it created/updated the
         // one selected executive's approval. Verify its effect before commit.
-        if (current.requestType?.code === 'NEW_HIRING' && (
+        if (!historicalRecovery && current.requestType?.code === 'NEW_HIRING' && (
             ['PENDING_CEO_APPROVAL', 'PENDING_GROUP_DCEO_APPROVAL'].includes(toStatus) ||
             (['PENDING_CEO_APPROVAL', 'PENDING_GROUP_DCEO_APPROVAL'].includes(fromStatus) &&
              ['CEO_APPROVED', 'CEO_REJECTED', 'GROUP_DCEO_APPROVED', 'GROUP_DCEO_REJECTED'].includes(toStatus))

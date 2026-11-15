@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { previewHistoricalHrCeoRequest, authorizeHistoricalHrCeoRequest, executeHistoricalHrCeoRequest,
+    historicalHrCeoAuthorizationSchema, historicalHrCeoExecutionSchema } from '../controllers/historicalHrCeoPreview.controller';
 import { requestController } from '../controllers/request.controller';
 import { getAgentDashboardController } from '../controllers/agent-dashboard.controller';
 import { exportRequestPdf } from '../controllers/requestPdf.controller';
@@ -21,6 +23,11 @@ const router = Router();
 
 // All routes require authentication
 router.use(authenticate);
+
+// Disabled-by-default exact-record maintenance; separate authorizer/executor identities.
+router.get('/maintenance/historical-hr-ceo/:reference/preview', authorize('ADMIN'), previewHistoricalHrCeoRequest);
+router.post('/maintenance/historical-hr-ceo/:reference/authorize', authorize('ADMIN'), validate(historicalHrCeoAuthorizationSchema), authorizeHistoricalHrCeoRequest);
+router.post('/maintenance/historical-hr-ceo/:reference/execute', authorize('ADMIN'), validate(historicalHrCeoExecutionSchema), executeHistoricalHrCeoRequest);
 
 // Static dashboard path must precede the request-id route.
 router.get('/agent-dashboard', validate(agentDashboardQuerySchema), getAgentDashboardController);

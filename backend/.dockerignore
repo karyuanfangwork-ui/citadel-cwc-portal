@@ -5,3 +5,6 @@ dist
 logs
 coverage
 uploads
+src/scripts/reconcile-historical-hr-ceo.ts
+src/scripts/rehearse-historical-hr-ceo.ts
+src/__tests__/reconcileHistoricalHrCeo.test.ts
