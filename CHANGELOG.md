@@ -1,5 +1,15 @@
 # Change Log
 
+## 2026-12-20
+
+- Local restore: retained test-account activation now rejects connection overrides and ambiguous email variants and matches the preview case-insensitively. Dry-run remains the default; no account changes during verification.
+
+## 2026-11-16
+
+### Restored-local test-account activation
+
+- Add a local-only, dry-run-first script to activate the ten explicitly retained `@test.local` users after restoring production data into the local `help_center` database. Require a loopback database URL, non-production mode and explicit `--apply`; fail on missing accounts, update only inactive allowlisted users transactionally and verify the result. Preserve every other account, role, password and production database state.
+
 ## 2026-11-15
 
 ### Historical HR recovery policy-scope parity
