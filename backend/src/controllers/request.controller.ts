@@ -26,6 +26,7 @@ import { resolveRequestId, UUID_RE } from '../utils/resolve';
 import { transitionHttpRequest } from '../utils/httpRequestTransition';
 import { getAvailableTransitionsForRequest } from '../services/availableTransitions.service';
 import { resolveCustomFieldDisplayValues } from '../services/requestCustomFieldDisplay.service';
+import { getRequestWorkflowJourney } from '../services/requestWorkflowJourney.service';
 
 /** Extract a display-safe string from a custom field value, handling file objects gracefully. */
 function cfStr(val: any): string {
@@ -1631,6 +1632,15 @@ class RequestController {
         // for unauthorized access to avoid leaking resource existence.
         await assertRequestAccess(req.user, request.id, {
             requireConfidential: true,
+        });
+
+        // Read-only, tenant/request-scoped history projection after access authorization.
+        (request as any).workflowJourney = await getRequestWorkflowJourney({
+            id: request.id,
+            tenantId: request.tenantId,
+            status: request.status,
+            version: request.version,
+            initialStatus: request.requestType?.workflow?.steps?.find(step => step.isInitial)?.status ?? null,
         });
 
         (request as any).customFieldDisplay = await resolveCustomFieldDisplayValues({

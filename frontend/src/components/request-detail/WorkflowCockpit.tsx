@@ -3,6 +3,8 @@
 // Stacks: WorkflowStepper → DecisionPanel → ApprovalChain → SLAIndicator → ParticipantsSection
 
 import React, { useState } from 'react';
+import type { WorkflowJourney } from '../request/useRequestDetail';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import WorkflowStepper from './WorkflowStepper';
 import DecisionPanel from './DecisionPanel';
 import ApprovalChain from './ApprovalChain';
@@ -29,6 +31,7 @@ interface AssignmentInfo {
 }
 
 interface WorkflowCockpitProps {
+  workflowJourney?: WorkflowJourney;
   /** Request data */
   request: {
     id: string;
@@ -66,7 +69,7 @@ interface WorkflowCockpitProps {
   };
 
   /** Workflow steps from request type */
-  workflowSteps?: { step: string; label: string; order: number }[];
+  workflowSteps?: { step: string; label: string; order: number; isFinal?: boolean }[];
 
   /** Approval entries */
   approvals?: ApprovalEntry[];
@@ -119,6 +122,7 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
   request,
   user,
   workflowSteps,
+  workflowJourney,
   approvals = [],
   hasResumes = false,
   allCandidatesComplete,
@@ -151,6 +155,12 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
   onExportPdf,
 }) => {
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const sheet = useFocusTrap(mobileExpanded);
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const closeSheet = () => {
+    setMobileExpanded(false);
+    trigger.current?.focus();
+  };
 
   return (
     <>
@@ -185,6 +195,7 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
                 resolvedAt: request.resolvedAt,
               }}
               workflowSteps={workflowSteps}
+              workflowJourney={workflowJourney}
               approvals={approvals}
             />
           </div>
@@ -275,21 +286,25 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
       {/* Mobile layout — bottom sheet */}
       <div className="lg:hidden">
         {/* Collapsed bar */}
-        <div
-          className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.1)] px-4 py-3 flex items-center justify-between"
+        <button
+          type="button"
+          ref={trigger}
+          aria-expanded={mobileExpanded}
+          aria-label="Workflow Actions"
+          className="fixed bottom-0 w-full left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.1)] px-4 py-3 flex items-center justify-between"
           onClick={() => setMobileExpanded(true)}
         >
-          <div className="flex items-center gap-2">
+          <span className="flex items-center gap-2">
             <span className="relative flex size-2">
-              <span className="animate-ping absolute inline-flex size-full rounded-full bg-amber-400 opacity-75" />
+              <span className="motion-safe:animate-ping absolute inline-flex size-full rounded-full bg-amber-400 opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-amber-500" />
             </span>
             <span className="text-sm font-bold text-gray-900">Workflow Actions</span>
-          </div>
+          </span>
           <span className="material-symbols-outlined text-gray-500" style={{ fontSize: '20px' }}>
             expand_less
           </span>
-        </div>
+        </button>
 
         {/* Expanded overlay */}
         {mobileExpanded && (
@@ -297,10 +312,12 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
             {/* Backdrop */}
             <div
               className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-              onClick={() => setMobileExpanded(false)}
+              onClick={closeSheet}
             />
             {/* Sheet */}
-            <div className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div ref={sheet} role="dialog" aria-modal="true" aria-label="Workflow"
+              onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) closeSheet(); }}
+              className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl max-h-[85vh] overflow-y-auto">
               {/* Drag handle */}
               <div className="flex justify-center pt-2 pb-1">
                 <div className="w-10 h-1 rounded-full bg-gray-300" />
@@ -309,7 +326,8 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
               <div className="flex justify-between items-center px-4 py-2">
                 <span className="text-sm font-bold text-gray-900">Workflow</span>
                 <button
-                  onClick={() => setMobileExpanded(false)}
+                  type="button" aria-label="Close workflow"
+                  onClick={closeSheet}
                   className="text-gray-400 hover:text-gray-600"
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
@@ -329,6 +347,7 @@ const WorkflowCockpit: React.FC<WorkflowCockpitProps> = ({
                     resolvedAt: request.resolvedAt,
                   }}
                   workflowSteps={workflowSteps}
+                  workflowJourney={workflowJourney}
                   approvals={approvals}
                 />
               </div>

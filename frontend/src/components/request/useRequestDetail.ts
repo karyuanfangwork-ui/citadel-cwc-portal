@@ -100,7 +100,21 @@ export interface Activity {
     attachments?: Attachment[];
 }
 
+export interface WorkflowJourney {
+    completeness: 'complete' | 'partial' | 'unknown';
+    initialStatus: string | null;
+    events: {
+        id: string;
+        fromStatus: string | null;
+        toStatus: string;
+        requestVersion: number;
+        createdAt: string;
+        source: string;
+    }[];
+}
+
 export interface Request {
+    workflowJourney?: WorkflowJourney;
     id: string;
     version: number;
     executiveApproverId?: string | null;

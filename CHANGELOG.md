@@ -2,7 +2,21 @@
 
 ## 2026-12-20
 
+- Request detail: show the latest 500 recorded transitions through the displayed request version and keep the current stage visible. Respect configured final stages, distinguish incomplete history, and support keyboard expansion and mobile focus return without changing routing, approvals or SLA calculations.
 - Local restore: retained test-account activation now rejects connection overrides and ambiguous email variants and matches the preview case-insensitively. Dry-run remains the default; no account changes during verification.
+
+## 2026-11-18
+
+### Workflow journey access regression coverage
+
+- Extend request-detail integration tests to verify authorized requester, same-tenant admin, team agent and designated approver responses include the journey projection; unaffiliated same-tenant and cross-tenant actors receive a non-disclosing 404 before history projection. Add regressions for partial CFO history despite CEO approval, reopen/repeated visits, duplicate event IDs, workflow-version remaps, and the 500-event cap. Preserve existing access policy and read-only behavior; no request data is changed by this coverage.
+
+## 2026-11-17
+
+### Request-detail workflow journey projection
+
+- Replace guessed configured-step progress with an actual request journey backed by ordered workflow history; show current and terminal outcomes, repeated visits, timestamps, and explicit incomplete-history notice. Keep alternate branches out of the journey and mark rejection/cancellation distinctly.
+- Add a read-only, request/tenant-scoped `workflowJourney` projection only after existing request-access authorization. Return a bounded 500-event safe projection with conservative completeness; exclude actor identities, comments, metadata, workflow actions, and all data repair/mutation.
 
 ## 2026-11-16
 

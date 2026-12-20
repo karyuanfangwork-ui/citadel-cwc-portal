@@ -260,6 +260,7 @@ const RequestDetailContainer: React.FC = () => {
                         agentTeam: (user as any)?.agentTeam ?? null,
                     }}
                     workflowSteps={workflowSteps}
+                    workflowJourney={request.workflowJourney}
                     approvals={approvals}
                     hasResumes={rq.resumes.length > 0}
                     allCandidatesComplete={

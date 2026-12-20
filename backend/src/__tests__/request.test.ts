@@ -7,6 +7,8 @@ import routes from '../routes/index';
 import { errorHandler } from '../middleware/error.middleware';
 import { config } from '../config';
 import prisma from '../utils/prisma';
+import { requestController } from '../controllers/request.controller';
+import * as workflowJourneyService from '../services/requestWorkflowJourney.service';
 
 const app = express();
 // Serialize BigInt as number in JSON responses (Prisma BigInt fields)
@@ -18,12 +20,48 @@ app.use(express.json());
 app.use('/api/v1', routes);
 app.use(errorHandler);
 
+const accessGateApp = express();
+accessGateApp.set('json replacer', (_key: string, value: unknown) =>
+  typeof value === 'bigint' ? Number(value) : value
+);
+accessGateApp.use(express.json());
+accessGateApp.get('/requests/:id', (req, _res, next) => {
+  const actor = req.header('x-test-actor');
+  const actorProfiles: Record<string, Record<string, unknown>> = {
+    'cross-tenant-admin': {
+        id: 'cross-tenant-admin', email: 'cross-tenant-admin@test.local', tenantId: 'other-tenant',
+        roles: ['ADMIN'], permissions: [], agentTeam: null,
+    },
+    'same-tenant-admin': {
+      id: 'same-tenant-admin', email: 'same-tenant-admin@test.local', tenantId: testTenantId,
+      roles: ['ADMIN'], permissions: [], agentTeam: null,
+    },
+    'team-agent': {
+      id: 'team-agent', email: 'team-agent@test.local', tenantId: testTenantId,
+      roles: ['AGENT'], permissions: [], agentTeam: testDeskCode,
+    },
+    'designated-approver': {
+      id: testApproverId, email: 'designated-approver@test.local', tenantId: testTenantId,
+      roles: ['END_USER'], permissions: [], agentTeam: null,
+    },
+  };
+  (req as any).user = actorProfiles[actor ?? ''] ?? {
+        id: 'unaffiliated-user', email: 'unaffiliated-user@test.local', tenantId: testTenantId,
+        roles: ['END_USER'], permissions: [], agentTeam: null,
+      };
+  next();
+}, requestController.getRequestById);
+accessGateApp.use(errorHandler);
+
 const TEST_EMAIL = 'test-request@test.com';
 const TEST_PASSWORD = 'TestPass123!';
 
 let authToken: string;
 let testUserId: string;
+let testTenantId: string;
 let testRequestId: string;
+let testApproverId: string;
+let testDeskCode: string;
 let serviceDeskId: string;
 let requestTypeId: string;
 let requestTypeFormVersion: number;
@@ -54,6 +92,8 @@ beforeAll(async () => {
   }
   requestTypeId = requestType.id;
   requestTypeFormVersion = requestType.formConfigVersion!;
+  testTenantId = requestType.serviceCategory.serviceDesk.tenantId;
+  testDeskCode = requestType.serviceCategory.serviceDesk.code;
   serviceDeskId = requestType.serviceCategory.serviceDesk.id;
 
   // Create a tenant-scoped test user
@@ -71,6 +111,18 @@ beforeAll(async () => {
     },
   });
   testUserId = user.id;
+
+  const approver = await prisma.user.create({
+    data: {
+      email: `journey-approver-${crypto.randomUUID()}@test.local`,
+      passwordHash: 'fixture-not-for-login',
+      firstName: 'Journey',
+      lastName: 'Approver',
+      isActive: true,
+      tenantId: testTenantId,
+    },
+  });
+  testApproverId = approver.id;
 
   // Generate JWT with jti claim (required by auth middleware)
   const jti = crypto.randomUUID();
@@ -92,6 +144,7 @@ afterAll(async () => {
   await prisma.session.deleteMany({ where: { user: { email: TEST_EMAIL } } });
   await prisma.userRole.deleteMany({ where: { user: { email: TEST_EMAIL } } });
   await prisma.user.deleteMany({ where: { email: TEST_EMAIL } });
+  if (testApproverId) await prisma.user.deleteMany({ where: { id: testApproverId } });
 });
 
 describe('POST /api/v1/requests', () => {
@@ -114,6 +167,9 @@ describe('POST /api/v1/requests', () => {
     expect(body.request.tenantId).toBeDefined();
     expect(body.request.requestType.code).toBe('GET_IT_HELP');
     testRequestId = body.request.id;
+    await prisma.requestApproval.create({
+      data: { requestId: testRequestId, approverType: 'CFO', approverId: testApproverId },
+    });
   });
 });
 
@@ -127,7 +183,63 @@ describe('GET /api/v1/requests/:id', () => {
     const body = res.body.data ?? res.body;
     expect(body.request).toBeDefined();
     expect(body.request.id).toBe(testRequestId);
+    expect(body.request.workflowJourney).toEqual(expect.objectContaining({
+      completeness: expect.any(String),
+      events: expect.any(Array),
+    }));
   });
+
+  it('returns the newest 500 transitions through the request snapshot, excluding later versions', async () => {
+    await prisma.request.update({ where: { id: testRequestId }, data: { version: 502 } });
+    await prisma.workflowHistory.createMany({
+      data: Array.from({ length: 502 }, (_, i) => ({
+        tenantId: testTenantId, requestId: testRequestId, requestVersion: i + 2,
+        fromStatus: `STEP_${i}`, toStatus: `STEP_${i + 1}`, source: 'workflow',
+      })),
+    });
+    const res = await request(app).get(`/api/v1/requests/${testRequestId}`).set('Authorization', `Bearer ${authToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.request.version).toBe(502);
+    const journey = res.body.data.request.workflowJourney;
+    expect(journey.completeness).toBe('partial');
+    expect(journey.events.map((event: { requestVersion: number }) => event.requestVersion))
+      .toEqual(Array.from({ length: 500 }, (_, i) => i + 3));
+  });
+
+  it('does not project workflow history for an unaffiliated or cross-tenant actor', async () => {
+    const journeySpy = jest.spyOn(workflowJourneyService, 'getRequestWorkflowJourney');
+    try {
+      for (const actor of ['unaffiliated-user', 'cross-tenant-admin']) {
+        const res = await request(accessGateApp)
+          .get(`/requests/${testRequestId}`)
+          .set('x-test-actor', actor);
+        expect(res.status).toBe(404);
+        expect(res.body.data?.request).toBeUndefined();
+      }
+      expect(journeySpy).not.toHaveBeenCalled();
+    } finally {
+      journeySpy.mockRestore();
+    }
+  });
+
+  it.each(['same-tenant-admin', 'team-agent', 'designated-approver'])(
+    'projects the journey only after authorizing %s', async (actor) => {
+      const journeySpy = jest.spyOn(workflowJourneyService, 'getRequestWorkflowJourney');
+      try {
+        const res = await request(accessGateApp)
+          .get(`/requests/${testRequestId}`)
+          .set('x-test-actor', actor);
+        expect(res.status).toBe(200);
+        expect(res.body.data.request.workflowJourney).toEqual(expect.objectContaining({
+          completeness: expect.any(String),
+          events: expect.any(Array),
+        }));
+        expect(journeySpy).toHaveBeenCalledTimes(1);
+      } finally {
+        journeySpy.mockRestore();
+      }
+    },
+  );
 });
 
 describe('GET /api/v1/requests', () => {
