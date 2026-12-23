@@ -27,6 +27,16 @@ const request = {
 };
 
 describe('RequestFormFields', () => {
+  it('shows a consistent local timestamp and keeps safe mailbox links in IT descriptions', () => {
+    const createdAt = new Date(2026, 11, 22, 13, 33).toISOString();
+    render(<RequestFormFields activities={[]} request={{ ...request, createdAt, serviceDesk: { code: 'IT' },
+      description: '<p><a href="mailto:test@example.org" onclick="alert(1)">Mailbox</a></p>' }} />);
+    expect(screen.getByText('22 Dec 2026, 1:33 PM')).toHaveAttribute('dateTime', createdAt);
+    const link = screen.getByRole('link', { name: 'Mailbox' });
+    expect(link).toHaveAttribute('href', 'mailto:test@example.org');
+    expect(link).not.toHaveAttribute('onclick');
+  });
+
   it('renders Description with the same card treatment as request metadata', () => {
     render(
       <RequestFormFields

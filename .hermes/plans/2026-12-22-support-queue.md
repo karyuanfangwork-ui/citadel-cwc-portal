@@ -1,0 +1,40 @@
+# Support Queue implementation plan — 22 December 2026
+
+Status: proposed for local implementation on dev2.0. The October agent-dashboard remediation is prior work, not approval for this redesign.
+
+Goal: open /agent, identify the next overdue ticket and open it without scrolling. Keep the existing React/TypeScript components and the Express/Prisma dashboard read API. No schema migration, new dependency, business workflow, SLA calculation, permission, seed or production change.
+
+## 0. Establish the baseline
+
+- [ ] Recheck git status and preserve unrelated files. Review docs/superpowers/specs/2026-10-10-agent-dashboard-data-invariants.md and current dashboard tests. Confirm isolated test database before running backend tests. Never target shared development or production data.
+- [ ] Run focused commands below before edits. Capture existing failures separately. Take local before screenshots with an authorised agent session if available. Use isolated fixtures for multiple pages, several request types and mixed urgency. Label fixture evidence separately from live UI.
+- [ ] For each behaviour below, add the regression assertion first, confirm the expected failure, implement the smallest change and rerun. Component names below are relative to frontend/src/components/agent-dashboard/; test files are in its __tests__/ directory.
+
+## 1. Fix drill-down and deliver the first visible queue
+
+- [ ] UX-05: In frontend/pages/AgentDashboard.tsx:52–60 separate full reset from KPI navigation. In AgentDashboard.test.tsx select a request type, search and priority, then click Breached. Assert same scope and type, open queue, page 1, breached state, urgency order. Show removal of narrower list filters; provide an undo path. Test Open and Due soon too. Focus results after success, not on automatic refresh.
+- [ ] UX-01 UX-02 UX-08 UX-09 UX-10 UX-14 UX-31: Recompose frontend/pages/AgentDashboard.tsx:90–128 and DashboardFilters.tsx. Use one Support Queue heading and matching breadcrumb, scope and request type above summary, relative freshness with exact time and refresh. Compress no-team guidance without removing authorised All accessible work. Single available scope becomes text. Avoid a second main landmark. Retain stale, loading and retry announcements.
+- [ ] UX-04 UX-11 UX-12 UX-13 UX-20 UX-29: DashboardSummary.tsx and DashboardWidgets.test.tsx. Compact four metrics; mark first three as actionable with labels, focus and selected styles. Use icon plus text for nonzero breach and due counts. Explain the 24-hour threshold with a parity test against backend classification. Use a dash plus plain sample explanation for zero resolutions. Make scope versus list filters evident by placement. Keep global notifications unchanged.
+- [ ] UX-03: AttentionQueue.tsx. Replace fixed three-column space with one compact linked row and expandable preview. Preserve one-click ticket access, reason for inclusion and readable title. Check actual response fields before adding context. Hide redundant empty panel. Do not label the generic Open link as an exact attention filter until phase 2 works.
+- [ ] UX-15 UX-16 UX-17 UX-30: DashboardTabs.tsx, DashboardFilters.tsx and DashboardPagination.tsx. Put queue counts and result range together. Label search “Search this queue”; keep priority and SLA quick filters, sort and conditional clear. Show removable active filters. Retain unassigned restrictions. Test zero, one, many and filtered-empty results. Check first desktop screenshots before proceeding.
+
+## 2. Make attention results match their count
+
+- [ ] UX-06: Trace frontend/src/services/agent-dashboard.service.ts through backend/src/validators/agent-dashboard.validator.ts, backend/src/controllers/agent-dashboard.controller.ts and backend/src/services/agent-dashboard.service.ts to backend/src/services/agent-dashboard-query.service.ts:154. Add an optional, validated attention-only filter on the existing GET /api/v1/requests/agent-dashboard. Omission must retain existing API behaviour. Reject incompatible queue combinations.
+- [ ] Reuse one predicate for the preview, total and paginated results: authorised active tickets with breached or due-soon SLA OR high or critical priority. Use one as-of time, stable tie-breaking, no duplicates, no client filtering of a limited preview. Preserve visibility, confidentiality, tenant, soft-delete and request type. Keep baseline summary independent of table-only filters; explicitly test tab count semantics.
+- [ ] Wire “View all requiring attention” to Open plus that filter, clear conflicting table filters visibly, retain scope/type and allow removal. Test more results than the preview and page limit, overlapping reasons, paused high-priority and closed records, inaccessible records and a zero match. Verify older backend cannot silently present an unfiltered list as attention-only; release backend first or keep action unavailable until support is confirmed.
+
+## 3. Preserve working context and simplify the table
+
+- [ ] UX-18 UX-22 UX-23: frontend/pages/AgentDashboard.tsx, useAgentDashboard.ts and useAgentDashboard.test.tsx. Default Open to existing urgency order unless explicitly overridden. Restore validated non-sensitive filters, page, sort, scroll and focus on Back. Keep search text out of URLs and durable storage; never restore another user's state. Revalidate scopes. Keep controls mounted through fetches, reject late responses, hide old-scope rows and disable export while results are mismatched. Test slow responses, retry, polling and permission changes.
+- [ ] UX-07 UX-19 UX-24 UX-26: TicketTable.tsx, slaPresentation.ts and TicketTable.test.tsx. Combine reference, linked summary and request type. Keep owner, priority, human status and SLA visible. Use friendly fallback labels, exact deadline disclosure and readable overdue durations. Keep paused, terminal and no-SLA distinctions. Use sticky headers within the actual scroll container and a narrow-screen card layout without duplicate focus targets. No inferred workflow actions.
+- [ ] UX-21: Keep export permission and current-page selection. Show selected count, explain reset on page/filter changes, announce success or failure and test that hidden IDs are never exported.
+- [ ] UX-25 UX-28 UX-32: Inspect frontend/App.tsx:225–249,341 and sidebar at short heights. First fix page density. Only if necessary, scope footer adjustment to /agent while preserving legal links. Verify final sidebar item, pin toggle, pagination and local warning remain reachable. No global shell redesign.
+- [ ] UX-27: Provide linked tabs and panel with arrow/Home/End controls, visible focus, accessible long titles, live updates and contrast checks. Verify keyboard return from ticket details, 200% zoom, light/dark themes and reduced motion.
+
+## 4. Verification and handoff
+
+- [ ] From frontend: `npm test -- src/components/agent-dashboard`, `npx --no-install tsc --noEmit`, `npm run build`, then `npm test`. Cover AgentDashboard.test.tsx, DashboardWidgets.test.tsx, TicketTable.test.tsx and useAgentDashboard.test.tsx.
+- [ ] From backend with verified isolated database: `npm test -- agent-dashboard`, `npm run build`, then `npm test`. Check validator/controller, service, query, SLA parity, integration and scale suites; distinguish skipped environment-gated tests from passes.
+- [ ] In an authorised local browser measure complete rows at 100% zoom with enough matching tickets: at least 3 at 1366×768 and 5 at 1920×1080. Check 390px and tablet widths for page overflow. Test no-team agent, team agent, admin, no-export user, no results, one overdue, mixed priorities, pagination, stale refresh and return navigation. Capture before/after evidence. Report any missing session or test data as unverified.
+- [ ] Update CHANGELOG.md under implementation date, run `git diff --check`, review scoped changes, compare against all audit IDs and report residual risks. No commit, push, deploy or production inspection without separate approval. Optional quick preview and global navigation changes are not dependencies.

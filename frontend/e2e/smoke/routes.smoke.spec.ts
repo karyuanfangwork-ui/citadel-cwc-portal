@@ -61,8 +61,8 @@ test.describe('Authenticated routes', () => {
       expect(isOnTargetPage || isOnLoginPage).toBeTruthy();
       if (route.name === 'Agent Dashboard') {
         expect(isOnTargetPage).toBe(true);
-        await expect(page.getByRole('heading', { name: 'Agent Dashboard' })).toBeVisible();
-        await expect(page.getByRole('searchbox', { name: 'Search tickets' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Support Queue' })).toBeVisible();
+        await expect(page.getByRole('searchbox', { name: 'Search this queue' })).toBeVisible();
       }
 
       // No unhandled JS errors (allow network errors from API calls)

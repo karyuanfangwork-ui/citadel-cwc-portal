@@ -112,6 +112,16 @@ describe('useAgentDashboard', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('drops prior data on permission revocation, even on a same-query refresh', async () => {
+    get.mockResolvedValueOnce(response('loaded')).mockRejectedValueOnce({ response: { status: 403 } });
+    const { result } = renderHook(() => useAgentDashboard(query));
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.data).toBeNull();
+    expect(result.current.stale).toBe(false);
+  });
+
   it('polls only while visible and removes timers on unmount', async () => {
     vi.useFakeTimers();
     get.mockResolvedValue(response('visible-refresh'));

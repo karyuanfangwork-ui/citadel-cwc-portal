@@ -1,3 +1,4 @@
+import { formatRequestDate } from '../../utils/requestDate';
 import React, { useState, useEffect, useCallback } from 'react';
 import { entityService } from '../../services/entity.service';
 import { requestService } from '../../services/request.service';
@@ -110,7 +111,7 @@ function formatPayment(value: Record<string, any>): React.ReactNode {
   if (value.amount !== undefined) rows.push({ label: 'Amount', val: `MYR ${value.amount}` });
   if (value.paymentReference) rows.push({ label: 'Reference', val: value.paymentReference });
   if (value.paymentDate) rows.push({ label: 'Payment Date', val: value.paymentDate });
-  if (value.completedAt) rows.push({ label: 'Completed At', val: new Date(value.completedAt).toLocaleString() });
+  if (value.completedAt) rows.push({ label: 'Completed At', val: formatRequestDate(value.completedAt) });
   if (rows.length === 0) return JSON.stringify(value);
   return (
     <span className="flex flex-col gap-0.5">

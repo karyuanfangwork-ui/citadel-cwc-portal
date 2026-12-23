@@ -57,7 +57,7 @@ export default function LeftRail({ navLinks, isActive, className = '' }: LeftRai
       </Link>
 
       {/* Nav groups */}
-      <nav className="flex-1 overflow-y-auto py-2" aria-label="Main navigation">
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-4 pt-2 pb-4" aria-label="Main navigation">
         {groups.map((group) => {
           const links = visibleLinks.filter((l) => l.group === group);
           if (links.length === 0) return null;

@@ -72,7 +72,7 @@ const ApplicationPartiesWorkspace: React.FC<ApplicationPartiesWorkspaceProps> = 
 
   return (
     <section aria-labelledby="application-parties-heading">
-      {heading(tab === 'facilities' ? 'Facilities' : 'Application')}
+      {heading('Application')}
       <div id="application-parties-heading">
         <ApplicationDetailsTab application={application} onUpdated={onUpdated} onDirtyChange={onDirtyChange} advancedMemo={advancedMemo} />
       </div>

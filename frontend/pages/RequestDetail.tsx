@@ -110,8 +110,17 @@ const RequestDetailContainer: React.FC = () => {
     }));
 
     return (
-        <div className="max-w-[1440px] mx-auto px-6 py-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
             <RequestHeader
+                toolbar={canExport && (
+                    <button type="button" disabled={exportingPdf} onClick={handleExportPdf}
+                        className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-blue-700 text-blue-800 text-sm font-semibold rounded-lg hover:bg-blue-50 focus-visible:ring-2 disabled:opacity-60">
+                        <span aria-hidden="true" className="material-symbols-outlined text-lg">
+                            {exportingPdf ? 'hourglass_top' : 'picture_as_pdf'}
+                        </span>
+                        {exportingPdf ? 'Exporting…' : 'Export PDF'}
+                    </button>
+                )}
                 request={request}
                 user={user}
                 onActionClick={() => {}}
@@ -138,10 +147,10 @@ const RequestDetailContainer: React.FC = () => {
             {request.requestType?.code === 'NEW_HIRING' && request.serviceDesk?.code === 'HR' && (
                 <HrExecutiveChoiceCard request={request} currentUserId={user?.id} currentUserRoles={user?.roles} onSaved={rq.fetchRequestData} />
             )}
-            <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5">
 
                 {/* ─── LEFT PANE: Content ─── */}
-                <div className="space-y-10">
+                <div className="min-w-0 space-y-5">
                     <RequestFormFields
                         request={{
                             ...request,
@@ -300,9 +309,6 @@ const RequestDetailContainer: React.FC = () => {
                     onWorkflowTransition={rq.updateStatusDirectly}
                     onUploadResume={() => rq.setShowUploadModal(true)}
                     offboardingPreConditionsMet={offboardingPreConditions.preConditionsMet}
-                    canExportPdf={canExport}
-                    exportingPdf={exportingPdf}
-                    onExportPdf={handleExportPdf}
                 />
             </div>
 

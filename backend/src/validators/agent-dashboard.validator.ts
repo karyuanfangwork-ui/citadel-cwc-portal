@@ -12,8 +12,11 @@ export const agentDashboardQuerySchema = z.object({
     requestTypeId: z.string().uuid().optional(),
     priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
     slaState: z.enum(slaStates).optional(),
+    attentionOnly: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
     sort: z.enum(['urgency', 'created-desc', 'created-asc', 'updated-desc']).default('updated-desc'),
-  }).strict(),
+  }).strict().refine(query => !query.attentionOnly || query.queue === 'open', {
+    path: ['attentionOnly'], message: 'Attention is only available in the open queue',
+  }),
 });
 
 export type AgentDashboardValidatedQuery = z.infer<typeof agentDashboardQuerySchema>['query'];

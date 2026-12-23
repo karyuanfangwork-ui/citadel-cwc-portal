@@ -32,9 +32,10 @@ describe('GenericTransitionModal', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'REJECT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject request' }));
 
-    expect(await screen.findByText('A comment is required for this transition.')).toBeTruthy();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a comment to continue.');
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Enter a comment to continue.');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -51,7 +52,7 @@ describe('GenericTransitionModal', () => {
     );
 
     fireEvent.change(screen.getByLabelText(/comment/i), { target: { value: 'Waiting for requester' } });
-    fireEvent.click(screen.getByRole('button', { name: 'HOLD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold' }));
 
     expect(onSubmit).toHaveBeenCalledWith('Waiting for requester');
   });

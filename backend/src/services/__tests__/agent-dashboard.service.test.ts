@@ -37,6 +37,19 @@ beforeEach(() => {
 });
 
 describe('getAgentDashboard query composition', () => {
+  it('uses classified pagination for attention even with a date sort', async () => {
+    const data = await getAgentDashboard(agent, { ...query, attentionOnly: true, sort: 'created-asc' });
+    expect(data.supportsAttentionFilter).toBe(true);
+    expect(data.pagination.total).toBe(1);
+    expect(txMock.$queryRaw.mock.calls[0][0].sql).toContain("r.priority::text IN ('CRITICAL', 'HIGH')");
+    expect(txMock.$queryRaw.mock.calls[0][0].sql).toContain('m.created_at ASC, m.id ASC');
+  });
+
+  it('rejects incompatible attention queues before querying', async () => {
+    await expect(getAgentDashboard(agent, { ...query, attentionOnly: true, queue: 'all' })).rejects.toThrow('open queue');
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
   it('applies the shared visibility predicate to cards, totals, options, and rows', async () => {
     await getAgentDashboard(agent, query);
     const countWheres = txMock.request.count.mock.calls.map(([arg]) => arg.where);

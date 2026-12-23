@@ -11,7 +11,21 @@ describe('agentDashboardQuerySchema', () => {
     });
   });
 
+  it('parses explicit boolean strings and defaults to open', () => {
+    expect(parse({ attentionOnly: 'true' })).toMatchObject({ attentionOnly: true, queue: 'open' });
+    expect(parse({ attentionOnly: 'false' }).attentionOnly).toBe(false);
+    expect(parse({}).attentionOnly).toBeUndefined();
+  });
+
+  it.each(['closed', 'all', 'unassigned'])('rejects attention on %s', (queue) => {
+    expect(() => parse({ queue, attentionOnly: 'true' })).toThrow();
+  });
+
   it.each([
+    ['numeric boolean', { attentionOnly: '1' }],
+    ['mixed case', { attentionOnly: 'True' }],
+    ['empty boolean', { attentionOnly: '' }],
+    ['duplicate boolean', { attentionOnly: ['true', 'false'] }],
     ['invalid scope', { scope: 'other' }],
     ['invalid queue', { queue: 'assigned' }],
     ['fractional page', { page: '1.5' }],

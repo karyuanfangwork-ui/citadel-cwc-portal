@@ -59,8 +59,8 @@ for (const screen of SCREENS) {
       const count = await h1.count();
       expect(count).toBeGreaterThanOrEqual(1);
       if (screen.name === 'Agent Dashboard') {
-        await expect(page.getByRole('heading', { name: 'Agent Dashboard' })).toBeVisible();
-        await expect(page.getByRole('searchbox', { name: 'Search tickets' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Support Queue' })).toBeVisible();
+        await expect(page.getByRole('searchbox', { name: 'Search this queue' })).toBeVisible();
       }
     });
   });

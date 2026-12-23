@@ -3,23 +3,21 @@ import ModalWrapper from '../../ModalWrapper';
 
 const COPY = {
   reject: {
-    title: 'Reject Request',
-    statusLabel: 'REJECTED',
-    sentence: 'You are about to mark this request as',
+    title: 'Reject request',
+    sentence: 'Reject this request?',
     reasonLabel: 'Reason for rejection',
     placeholder: 'Explain why this request is being rejected...',
-    confirmLabel: 'Confirm Reject',
+    confirmLabel: 'Reject request',
     confirmingLabel: 'Rejecting...',
     icon: 'cancel',
     color: 'red',
   },
   cancel: {
-    title: 'Cancel Request',
-    statusLabel: 'CANCELLED',
-    sentence: 'You are about to mark this request as',
+    title: 'Cancel request',
+    sentence: 'Cancel this request?',
     reasonLabel: 'Reason for cancellation',
     placeholder: 'e.g. Submitted in error, duplicate ticket, no longer needed...',
-    confirmLabel: 'Confirm Cancel',
+    confirmLabel: 'Cancel request',
     confirmingLabel: 'Cancelling...',
     icon: 'block',
     color: 'gray',
@@ -53,12 +51,11 @@ const RejectionModal: React.FC<RejectionModalProps> = ({
     <ModalWrapper open={isOpen} onClose={onClose} title={copy.title} maxWidth="448px">
       <div className="flex items-start gap-4 mb-4">
         <div className={`size-12 rounded-full ${isRed ? 'bg-red-100' : 'bg-gray-100'} flex items-center justify-center shrink-0`}>
-          <span className={`material-symbols-outlined text-2xl ${isRed ? 'text-red-600' : 'text-gray-600'}`}>{copy.icon}</span>
+          <span aria-hidden="true" className={`material-symbols-outlined text-2xl ${isRed ? 'text-red-600' : 'text-gray-600'}`}>{copy.icon}</span>
         </div>
         <div className="flex-1">
           <p className="text-sm text-[#44546f]">
-            {copy.sentence} <span className={`font-bold ${isRed ? 'text-red-600' : 'text-gray-700'}`}>{copy.statusLabel}</span>.
-            This action cannot be easily undone. Are you sure?
+            {copy.sentence} This may be difficult to undo.
           </p>
         </div>
       </div>
@@ -68,7 +65,8 @@ const RejectionModal: React.FC<RejectionModalProps> = ({
         </label>
         <textarea
           id="rejection-reason"
-            className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+          required
+          className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
           rows={3}
           placeholder={copy.placeholder}
           value={rejectionComment}
@@ -83,7 +81,7 @@ const RejectionModal: React.FC<RejectionModalProps> = ({
           onClick={onClose}
           disabled={updatingStatus}
         >
-          Cancel
+          Go back
         </button>
         <button
           type="button"
@@ -93,12 +91,12 @@ const RejectionModal: React.FC<RejectionModalProps> = ({
         >
           {updatingStatus ? (
             <>
-              <span className="animate-spin material-symbols-outlined text-lg">progress_activity</span>
+              <span aria-hidden="true" className="animate-spin material-symbols-outlined text-lg">progress_activity</span>
               {copy.confirmingLabel}
             </>
           ) : (
             <>
-              <span className="material-symbols-outlined text-lg">{copy.icon}</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-lg">{copy.icon}</span>
               {copy.confirmLabel}
             </>
           )}

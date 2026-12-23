@@ -113,7 +113,10 @@ runFixture('agent dashboard 10k-row isolated query-plan acceptance', () => {
       }, now));
       const metricsPlan = await explainSummary(buildDashboardSlaMetricsQuery(principal, 'team', requestTypeId, now));
       const attentionPlan = await explainSummary(buildDashboardAttentionQuery(principal, 'team', requestTypeId, now));
-      const summaries = { page: pagePlan, search: searchPlan, metrics: metricsPlan, attention: attentionPlan };
+      const attentionPage = await explainSummary(buildDashboardSlaPageQuery(principal, {
+        scope: 'team', queue: 'open', attentionOnly: true, page: 2, limit: 25, sort: 'urgency',
+      }, now));
+      const summaries = { page: pagePlan, search: searchPlan, metrics: metricsPlan, attention: attentionPlan, attentionPage };
       console.log('10,000-row EXPLAIN ANALYZE summaries', summaries);
       expect(Object.values(summaries).every((plan) => Number.isFinite(plan.executionMs) && plan.nodeTypes.length > 0)).toBe(true);
       expect(pagePlan.executionMs).toBeGreaterThan(0);

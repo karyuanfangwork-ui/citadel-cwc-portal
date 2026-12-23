@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import crmService, { CrmOpportunity, CrmUser, Pagination } from '../src/services/crm.service';
+import crmService, { CrmOpportunity, CrmUser, type ForecastCategory, Pagination } from '../src/services/crm.service';
 import { validateOpportunity, ValidationError } from '../src/utils/crmValidation';
 import EmptyState from '../src/components/ui/EmptyState';
 import CrmTableSkeleton from '../src/components/crm/CrmTableSkeleton';
@@ -9,6 +9,13 @@ import { formatCurrency, formatDate, isOverdue } from '../src/components/crm/crm
 import { useCrmUpdate } from '../src/hooks/useCrmUpdate';
 
 const normalizeLogicalStageName = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+const forecastOptions: { value: ForecastCategory; label: string }[] = [
+  { value: 'PIPELINE', label: 'Pipeline' },
+  { value: 'COMMIT', label: 'Commit' },
+  { value: 'BEST_CASE', label: 'Best Case' },
+  { value: 'OMITTED', label: 'Omit' },
+];
 
 const CrmOpportunities = () => {
   const navigate = useNavigate();
@@ -410,12 +417,12 @@ const CrmOpportunities = () => {
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#45464d] mb-1.5">Forecast Category</label>
-                      <select value={form.forecastCategory || 'PIPELINE'} onChange={e => setForm(prev => ({ ...prev, forecastCategory: e.target.value }))}
+                      <select value={form.forecastCategory || 'PIPELINE'} onChange={e => {
+                        const option = forecastOptions.find(item => item.value === e.currentTarget.value);
+                        if (option) setForm(prev => ({ ...prev, forecastCategory: option.value }));
+                      }}
                         className="w-full border border-[#e2e8f0] rounded-lg p-2.5 text-[14px] outline-none transition-all focus:ring-1 focus:ring-[#006a61] focus:border-[#006a61]" style={{ fontFamily: 'Inter, sans-serif' }}>
-                        <option value="PIPELINE">Pipeline</option>
-                        <option value="COMMIT">Commit</option>
-                        <option value="BEST_CASE">Best Case</option>
-                        <option value="OMITTED">Omit</option>
+                        {forecastOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
                   </div>

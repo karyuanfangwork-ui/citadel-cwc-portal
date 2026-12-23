@@ -182,6 +182,18 @@ runFixture('GET /api/v1/requests/agent-dashboard mounted authorization integrati
     ].sort());
     expect(data.metrics.breached).toBe(0);
     expect(data.attention.total).toBe(0);
+    expect(data.supportsAttentionFilter).toBe(true);
+  });
+
+  it('excludes confidential and other-tenant breaches while keeping ordinary tab counts', async () => {
+    const response = await request(app)
+      .get('/api/v1/requests/agent-dashboard?scope=team&attentionOnly=true')
+      .set('Authorization', `Bearer ${agentToken}`);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      supportsAttentionFilter: true, tickets: [], pagination: { total: 0, totalPages: 0 },
+      attention: { total: 0, tickets: [] }, queueCounts: { open: 5, all: 5, closed: 0, unassigned: 3 },
+    });
   });
 
   it('preserves My work for personal cross-team assignments and keeps Unassigned team scope working', async () => {

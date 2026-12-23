@@ -38,6 +38,13 @@ function renderHeader(user: { id: string; roles?: string[]; firstName: string; l
 }
 
 describe('RequestHeader interview handoff', () => {
+  it('identifies the request with a single readable heading and current reference', () => {
+    renderHeader({ id: 'agent', roles: ['AGENT'], firstName: 'A', lastName: 'B' },
+      { ...request, summary: '<p>New <strong>Hire</strong></p>' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New Hire');
+    expect(screen.getByText(request.referenceNumber)).toHaveAttribute('aria-current', 'page');
+  });
+
   it('tells an HR agent the hiring manager must submit interview feedback next', () => {
     renderHeader({ id: 'hr-agent-id', roles: ['AGENT'], firstName: 'Sasha', lastName: 'Nair' });
 

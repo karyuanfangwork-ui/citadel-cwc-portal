@@ -84,7 +84,7 @@ runFixture('agent dashboard 243-request isolated database acceptance', () => {
           requesterEmail: user.email, referenceNumber: `AD-${suffix.slice(-6)}-${String(index).padStart(3, '0')}`,
           summary: index === 0 ? marker : `Dashboard fixture request ${index}`,
           status: index === 239 || index === 240 || index === 241 ? 'RESOLVED' : index === 242 ? 'CANCELLED' : 'IN_PROGRESS',
-          priority: index === 0 || index === 10 ? 'CRITICAL' : index === 1 || index === 11 ? 'HIGH' : 'MEDIUM',
+          priority: index === 0 || index === 10 ? 'CRITICAL' : index === 4 || (index >= 11 && index <= 35) || index === 242 ? 'HIGH' : 'MEDIUM',
           assignedToId: userId, assignedTeam: team, isConfidential: false, tags: [],
           createdAt: index === 0 ? new Date('2019-01-01T00:00:00.000Z') : createdAt,
           updatedAt: createdAt,
@@ -140,7 +140,7 @@ runFixture('agent dashboard 243-request isolated database acceptance', () => {
       expect(result.pagination.totalPages).toBe(10);
       expect(result.queueCounts).toMatchObject({ open: 239, closed: 4, all: 243, unassigned: 0 });
       expect(result.metrics).toMatchObject({ breached: 1, dueSoon: 1 });
-      expect(result.attention.total).toBe(4);
+      expect(result.attention.total).toBe(29);
       expect(result.attention.tickets.map((ticket) => ticket.id)).toEqual([requestIds[0], requestIds[1], requestIds[10]]);
 
       const firstPage = await getAgentDashboard(principal, {
@@ -164,6 +164,33 @@ runFixture('agent dashboard 243-request isolated database acceptance', () => {
       expect([pagePlan, metricsPlan, attentionPlan].every((plan) => Number.isFinite(plan.executionMs) && plan.nodeTypes.length > 0)).toBe(true);
     });
   }, 60_000);
+
+  it('pages the attention union once, including paused high but not cancelled high', async () => {
+    await runWithExecutionScope({ kind: 'tenant', tenantId, actorId: userId }, async () => {
+      const query = { scope: 'mine', queue: 'open', page: 1, limit: 25, sort: 'urgency', requestTypeId, attentionOnly: true } as const;
+      const first = await getAgentDashboard(principal, query);
+      const second = await getAgentDashboard(principal, { ...query, page: 2 });
+      expect(first.pagination).toMatchObject({ total: 29, totalPages: 2 });
+      expect(first.queueCounts).toEqual({ open: 239, closed: 4, all: 243, unassigned: 0 });
+      expect(first.attention.tickets).toEqual(first.tickets.slice(0, 3));
+      expect(first.tickets).toHaveLength(25);
+      expect(second.tickets).toHaveLength(4);
+      expect([...first.tickets, ...second.tickets].map(t => t.id)).toEqual([
+        requestIds[0], requestIds[1], requestIds[10], ...[requestIds[4], ...requestIds.slice(11, 36)].sort(),
+      ]);
+
+      const paused = await getAgentDashboard(principal, { ...query, sort: 'updated-desc', priority: 'HIGH', slaState: 'PAUSED' });
+      expect(paused.tickets.map(t => t.id)).toEqual([requestIds[4]]);
+      expect(paused.attention.total).toBe(29);
+      expect(paused.metrics.open).toBe(239);
+      expect(paused.queueCounts).toEqual({ open: 1, closed: 0, all: 1, unassigned: 0 });
+
+      const ordinary = await getAgentDashboard(principal, { ...query, sort: 'created-desc', search: 'Dashboard fixture request 2', priority: 'MEDIUM' });
+      expect(ordinary.pagination.total).toBe(0);
+      expect(ordinary.queueCounts.open).toBeGreaterThan(0);
+      expect(ordinary.attention.total).toBe(29);
+    });
+  });
 
   it('preserves stable multi-page results and supported sort variants over the full fixture', async () => {
     await runWithExecutionScope({ kind: 'tenant', tenantId, actorId: userId }, async () => {
@@ -200,7 +227,7 @@ runFixture('agent dashboard 243-request isolated database acceptance', () => {
       expect(critical.pagination.total).toBe(2);
       expect(new Set(critical.tickets.map((ticket) => ticket.id))).toEqual(new Set([requestIds[0], requestIds[10]]));
       expect(critical.metrics).toMatchObject({ open: 239, breached: 1, dueSoon: 1 });
-      expect(critical.queueCounts.all).toBe(243);
+      expect(critical.queueCounts.all).toBe(2);
 
       const byFullRequesterName = await getAgentDashboard(principal, {
         scope: 'mine', queue: 'all', page: 1, limit: 25, sort: 'created-desc', search: 'Dashboard Agent',

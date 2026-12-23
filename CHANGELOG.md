@@ -1,5 +1,16 @@
 # Change Log
 
+## 2026-12-23
+
+- CRM and Credit: validate forecast selections against the existing four options and remove an unreachable Facilities heading check. Application and Facilities retain their separate editors.
+
+- Request detail: clean up rich-text titles, show one precise SLA timer and distinguish review, cancellation and rejection. Compact the responsive header, metadata and history while preserving export permissions, workflow rules, recorded events and historical data.
+
+## 2026-12-22
+
+- Support Queue: default to latest updated tickets first, while retaining the other sorting options and restored queue preferences.
+- Support Queue: compact the workspace, make overdue tickets easier to open, preserve request type during drill-down and restore queue context on Back. Add paginated attention filtering and mobile ticket cards without changing SLA rules, request visibility or export permissions.
+
 ## 2026-12-20
 
 - Request detail: show the latest 500 recorded transitions through the displayed request version and keep the current stage visible. Respect configured final stages, distinguish incomplete history, and support keyboard expansion and mobile focus return without changing routing, approvals or SLA calculations.

@@ -113,6 +113,7 @@ import ResetPassword from './src/pages/ResetPassword';
 import NotFound from './pages/NotFound';
 
 import LeftRail from './src/components/layout/LeftRail';
+import { RequestNavigation, type RequestParent } from './src/components/layout/requestNavigation';
 import MobileDrawer from './src/components/layout/MobileDrawer';
 import TopBar from './src/components/layout/TopBar';
 import { buildNavLinks } from './src/components/layout/navConfig';
@@ -176,6 +177,8 @@ const NotificationToast = () => {
 const AppShell = () => {
   const { user, logout, updateOutOfOffice } = useAuth();
   const location = useLocation();
+  const isRequest = location.pathname.startsWith('/request/');
+  const [requestParent, setRequestParent] = React.useState<RequestParent | null>(null);
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [oooModalOpen, setOooModalOpen] = React.useState(false);
@@ -185,6 +188,7 @@ const AppShell = () => {
   const navLinks = buildNavLinks(user);
 
   const isActive = (path: string) => {
+    if (isRequest) return path === requestParent;
     if (path === '/') return location.pathname === '/';
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
@@ -255,7 +259,15 @@ const AppShell = () => {
               <Route path="/finance" element={<ProtectedRoute><GroupFinance /></ProtectedRoute>} />
               <Route path="/esm" element={<ProtectedRoute><ExecutiveServices /></ProtectedRoute>} />
               <Route path="/my-requests" element={<ProtectedRoute><MyRequests /></ProtectedRoute>} />
-              <Route path="/request/:id" element={<ProtectedRoute><ErrorBoundary><RequestDetail /></ErrorBoundary></ProtectedRoute>} />
+              <Route path="/request/:id" element={
+                <ProtectedRoute>
+                  <ErrorBoundary>
+                    <RequestNavigation.Provider value={setRequestParent}>
+                      <RequestDetail />
+                    </RequestNavigation.Provider>
+                  </ErrorBoundary>
+                </ProtectedRoute>
+              } />
               <Route path="/it/hardware" element={<Navigate to="/it" replace />} />
               <Route path="/agent" element={<ProtectedRoute><AgentDashboard /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute requirePermission="report:read"><Reports /></ProtectedRoute>} />
@@ -337,8 +349,9 @@ const AppShell = () => {
               <Route path="/:deskType/:deskId/create/:categoryId" element={<ProtectedRoute><CreateRequest /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            {isRequest && <div className="pb-24 lg:pb-0"><Footer /></div>}
           </main>
-          <Footer />
+          {!isRequest && <Footer />}
         </div>
       </div>
 

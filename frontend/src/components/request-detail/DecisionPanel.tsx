@@ -11,6 +11,7 @@ import CfoDecisionFinModal from './CfoDecisionFinModal';
 import {
   filterActionsByDesignerTargets,
   getWorkflowActions,
+  transitionCopy,
   WorkflowActionType,
 } from '../../utils/workflowActions';
 import { WORKFLOW_MODAL_CONFIG, hasWorkflowModalConfig, hrRouteConfig } from '../../utils/workflowModalConfig';
@@ -84,84 +85,84 @@ interface DecisionPanelProps {
 /*  Action icon mapping                                                */
 /* ------------------------------------------------------------------ */
 
-const ACTION_ICONS: Record<string, { icon: string; bgClass: string; textClass: string }> = {
+const ACTION_ICONS: Record<string, string> = {
   // IT
-  ACKNOWLEDGE_IT:        { icon: 'task_alt', bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  START_PROCUREMENT:     { icon: 'shopping_cart',   bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  MARK_HARDWARE_ORDERED: { icon: 'local_shipping',  bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  MARK_HARDWARE_RECEIVED:{ icon: 'inventory_2',     bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  MARK_SOFTWARE_PROVISIONED:{ icon: 'computer',     bgClass: 'bg-purple-100', textClass: 'text-purple-600' },
-  MARK_FULFILLED:        { icon: 'check_circle',    bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  ASSIGN:                { icon: 'person_add',      bgClass: 'bg-indigo-100', textClass: 'text-indigo-600' },
-  CEO_DECISION_IT:     { icon: 'gavel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  CEO_DECISION_HR:     { icon: 'gavel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  CTO_DECISION:          { icon: 'engineering',     bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  ROUTE_TO_CFO:          { icon: 'route',           bgClass: 'bg-orange-100', textClass: 'text-orange-600' },
-  CFO_DECISION:          { icon: 'gavel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  PAYMENT_DONE:          { icon: 'payments',        bgClass: 'bg-emerald-100', textClass: 'text-emerald-600' },
-  COMPLETE_DELIVERY:     { icon: 'local_shipping',  bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  START_IT_REVIEW:       { icon: 'rate_review',     bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  MARK_IN_PROGRESS:      { icon: 'play_circle',    bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  RESOLVE_IT:            { icon: 'task_alt',        bgClass: 'bg-green-100', textClass: 'text-green-600' },
+  ACKNOWLEDGE_IT: 'task_alt',
+  START_PROCUREMENT: 'shopping_cart',
+  MARK_HARDWARE_ORDERED: 'local_shipping',
+  MARK_HARDWARE_RECEIVED: 'inventory_2',
+  MARK_SOFTWARE_PROVISIONED: 'computer',
+  MARK_FULFILLED: 'check_circle',
+  ASSIGN: 'person_add',
+  CEO_DECISION_IT: 'gavel',
+  CEO_DECISION_HR: 'gavel',
+  CTO_DECISION: 'engineering',
+  ROUTE_TO_CFO: 'route',
+  CFO_DECISION: 'gavel',
+  PAYMENT_DONE: 'payments',
+  COMPLETE_DELIVERY: 'local_shipping',
+  START_IT_REVIEW: 'rate_review',
+  MARK_IN_PROGRESS: 'play_circle',
+  RESOLVE_IT: 'task_alt',
   // HR
-  ROUTE_TO_CEO_HR:      { icon: 'route',           bgClass: 'bg-orange-100', textClass: 'text-orange-600' },
-  ROUTE_TO_GROUP_DCEO_HR:{ icon: 'route',           bgClass: 'bg-orange-100', textClass: 'text-orange-600' },
-  GROUP_DCEO_DECISION_HR:{ icon: 'gavel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  MARK_JOB_POSTED:       { icon: 'campaign',        bgClass: 'bg-teal-100', textClass: 'text-teal-600' },
-  UPLOAD_RESUME:         { icon: 'upload_file',     bgClass: 'bg-purple-100', textClass: 'text-purple-600' },
-  MANAGER_DECISION:      { icon: 'gavel',           bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  SCHEDULE_INTERVIEW:    { icon: 'calendar_add_on', bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  SUBMIT_INTERVIEW_FEEDBACK:{ icon: 'rate_review', bgClass: 'bg-purple-100', textClass: 'text-purple-600' },
-  UPDATE_SCREENING:      { icon: 'fact_check',      bgClass: 'bg-teal-100', textClass: 'text-teal-600' },
-  ROUTE_LOA_FOR_APPROVAL: { icon: 'send',              bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  UPLOAD_LOA:           { icon: 'upload_file',      bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  UPLOAD_SIGNED_LOA:    { icon: 'upload_file',      bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  ISSUE_LOA:            { icon: 'description',       bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  LOA_APPROVAL:          { icon: 'gavel',           bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  ROUTE_TO_MANAGER:      { icon: 'route',           bgClass: 'bg-orange-100', textClass: 'text-orange-600' },
-  MARK_LOA_ACCEPTED:    { icon: 'check_circle',      bgClass: 'bg-green-100', textClass: 'text-green-600' },
+  ROUTE_TO_CEO_HR: 'route',
+  ROUTE_TO_GROUP_DCEO_HR: 'route',
+  GROUP_DCEO_DECISION_HR: 'gavel',
+  MARK_JOB_POSTED: 'campaign',
+  UPLOAD_RESUME: 'upload_file',
+  MANAGER_DECISION: 'gavel',
+  SCHEDULE_INTERVIEW: 'calendar_add_on',
+  SUBMIT_INTERVIEW_FEEDBACK: 'rate_review',
+  UPDATE_SCREENING: 'fact_check',
+  ROUTE_LOA_FOR_APPROVAL: 'send',
+  UPLOAD_LOA: 'upload_file',
+  UPLOAD_SIGNED_LOA: 'upload_file',
+  ISSUE_LOA: 'description',
+  LOA_APPROVAL: 'gavel',
+  ROUTE_TO_MANAGER: 'route',
+  MARK_LOA_ACCEPTED: 'check_circle',
   // Onboarding / Offboarding
-  ADVANCE_ONBOARDING_PHASE:{ icon: 'fast_forward', bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  COMPLETE_ONBOARDING:   { icon: 'check_circle',    bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  ADVANCE_OFFBOARDING_PHASE:{ icon: 'fast_forward',bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  COMPLETE_OFFBOARDING:  { icon: 'check_circle',    bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  SUBMIT_FOR_APPROVAL:  { icon: 'send',             bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  RESUBMIT_REQUEST:     { icon: 'replay',           bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
+  ADVANCE_ONBOARDING_PHASE: 'fast_forward',
+  COMPLETE_ONBOARDING: 'check_circle',
+  ADVANCE_OFFBOARDING_PHASE: 'fast_forward',
+  COMPLETE_OFFBOARDING: 'check_circle',
+  SUBMIT_FOR_APPROVAL: 'send',
+  RESUBMIT_REQUEST: 'replay',
   // Finance
-  FIN_ACKNOWLEDGE:           { icon: 'task_alt', bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  SET_FINALIZED_AMOUNT:      { icon: 'calculate',       bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  ROUTE_TO_CFO_FIN:          { icon: 'route',            bgClass: 'bg-orange-100', textClass: 'text-orange-600' },
-  ROUTE_TO_CFO_BP:           { icon: 'send',             bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  CFO_DECISION_FIN:          { icon: 'gavel',            bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  REASSIGN_GROUP_DCEO_APPROVER_FIN: { icon: 'manage_accounts', bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
+  FIN_ACKNOWLEDGE: 'task_alt',
+  SET_FINALIZED_AMOUNT: 'calculate',
+  ROUTE_TO_CFO_FIN: 'route',
+  ROUTE_TO_CFO_BP: 'send',
+  CFO_DECISION_FIN: 'gavel',
+  REASSIGN_GROUP_DCEO_APPROVER_FIN: 'manage_accounts',
 
-  GROUP_DCEO_DECISION_FIN:    { icon: 'gavel',            bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  MARK_PAYMENT_COMPLETE_FIN: { icon: 'payments',         bgClass: 'bg-emerald-100', textClass: 'text-emerald-600' },
-  CLOSE_TICKET_FIN:          { icon: 'task_alt',         bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  CLOSE_BUDGET_PROPOSAL:     { icon: 'task_alt',         bgClass: 'bg-green-100', textClass: 'text-green-600' },
+  GROUP_DCEO_DECISION_FIN: 'gavel',
+  MARK_PAYMENT_COMPLETE_FIN: 'payments',
+  CLOSE_TICKET_FIN: 'task_alt',
+  CLOSE_BUDGET_PROPOSAL: 'task_alt',
   // ESM Travel
-  SUBMIT_FOR_CEO_ESM:    { icon: 'send',             bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  REASSIGN_CEO_APPROVER_ESM: { icon: 'manage_accounts', bgClass: 'bg-amber-100', textClass: 'text-amber-600' },
-  CEO_DECISION_ESM:          { icon: 'gavel',            bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  GROUP_DCEO_DECISION_ESM:   { icon: 'gavel',            bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  FIN_ACKNOWLEDGE_ESM:      { icon: 'task_alt',         bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  CFO_DECISION_ESM:          { icon: 'gavel',            bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  CLOSE_TRAVEL_REQUEST:      { icon: 'task_alt',         bgClass: 'bg-green-100', textClass: 'text-green-600' },
+  SUBMIT_FOR_CEO_ESM: 'send',
+  REASSIGN_CEO_APPROVER_ESM: 'manage_accounts',
+  CEO_DECISION_ESM: 'gavel',
+  GROUP_DCEO_DECISION_ESM: 'gavel',
+  FIN_ACKNOWLEDGE_ESM: 'task_alt',
+  CFO_DECISION_ESM: 'gavel',
+  CLOSE_TRAVEL_REQUEST: 'task_alt',
   // Chargeback
-  CHARGEBACK_SUBMIT:         { icon: 'send',             bgClass: 'bg-blue-100', textClass: 'text-blue-600' },
-  FROM_ENTITY_APPROVE:       { icon: 'check_circle',     bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  FROM_ENTITY_REJECT:        { icon: 'cancel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  TO_ENTITY_APPROVE:         { icon: 'check_circle',     bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  TO_ENTITY_REJECT:          { icon: 'cancel',           bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  CHARGEBACK_MARK_CONFIRMED: { icon: 'verified',         bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  CHARGEBACK_COMPLETE:       { icon: 'task_alt',         bgClass: 'bg-green-100', textClass: 'text-green-600' },
+  CHARGEBACK_SUBMIT: 'send',
+  FROM_ENTITY_APPROVE: 'check_circle',
+  FROM_ENTITY_REJECT: 'cancel',
+  TO_ENTITY_APPROVE: 'check_circle',
+  TO_ENTITY_REJECT: 'cancel',
+  CHARGEBACK_MARK_CONFIRMED: 'verified',
+  CHARGEBACK_COMPLETE: 'task_alt',
   // Expense
-  MANAGER_APPROVE_EXPENSE:      { icon: 'check_circle', bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  MANAGER_REJECT_EXPENSE:       { icon: 'cancel',       bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  FINANCE_HEAD_APPROVE_EXPENSE: { icon: 'check_circle', bgClass: 'bg-green-100', textClass: 'text-green-600' },
-  FINANCE_HEAD_REJECT_EXPENSE:  { icon: 'cancel',       bgClass: 'bg-red-100', textClass: 'text-red-600' },
-  MARK_EXPENSE_PAYMENT_COMPLETE:{ icon: 'payments',     bgClass: 'bg-emerald-100', textClass: 'text-emerald-600' },
-  CANCEL_REQUEST:              { icon: 'cancel',         bgClass: 'bg-red-100',    textClass: 'text-red-600' },
+  MANAGER_APPROVE_EXPENSE: 'check_circle',
+  MANAGER_REJECT_EXPENSE: 'cancel',
+  FINANCE_HEAD_APPROVE_EXPENSE: 'check_circle',
+  FINANCE_HEAD_REJECT_EXPENSE: 'cancel',
+  MARK_EXPENSE_PAYMENT_COMPLETE: 'payments',
+  CANCEL_REQUEST: 'block',
 };
 
 /* ------------------------------------------------------------------ */
@@ -341,7 +342,6 @@ const DecisionPanel: React.FC<DecisionPanelProps> = ({
     && serviceDeskCode === 'HR'
     && (status === 'SUBMITTED' || status === 'IN_REVIEW')
     && !(executiveApproverId && executiveApproverRole);
-  const humanizeStatus = (value: string) => value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 
   const handleDirectAction = useCallback(
     async (action: WorkflowActionType) => {
@@ -473,104 +473,35 @@ const DecisionPanel: React.FC<DecisionPanelProps> = ({
   return (
     <div className="space-y-3">
       {isHiringWaitingForChoice && canManageWorkflow && <p role="status" className="text-sm text-amber-700">Waiting for requester to select an executive before HR can route this request.</p>}
-      {/* Section header */}
-      <div className="flex items-center gap-2 mb-2">
-        <span className="relative flex size-2.5">
-          <span className="animate-ping absolute inline-flex size-full rounded-full bg-amber-400 opacity-75" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-amber-500" />
-        </span>
-        <span className="text-sm font-bold uppercase tracking-widest text-gray-500">
-          Actions
-        </span>
-      </div>
-
-      {/* Action cards */}
+      <h3 className="text-sm font-bold text-gray-800">Actions</h3>
       <div className="space-y-2">
         {actions.map((action) => {
           const modalKey = actionToModalKey(action.type);
           const config = modalKey ? WORKFLOW_MODAL_CONFIG[modalKey] : undefined;
-          const icons = ACTION_ICONS[action.type] || {
-            icon: 'play_circle',
-            bgClass: 'bg-gray-100',
-            textClass: 'text-gray-600',
-          };
-
+          const blocked = action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet;
           return (
-            <button
+            <ActionButton
               key={action.type}
-              type="button"
+              target={action.type}
+              icon={config?.icon || ACTION_ICONS[action.type] || 'play_circle'}
+              label={config?.title || action.label}
+              description={config?.subtitle || action.description}
+              hint={blocked ? 'Complete resignation letter & exit interview requirements first' : undefined}
+              disabled={directLoading || blocked}
               onClick={() => handleActionClick(action.type)}
-              disabled={directLoading || (action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet)}
-              className={`w-full text-left border rounded-xl p-4 transition-colors group ${
-                action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet
-                  ? 'bg-gray-50 border-gray-200 cursor-not-allowed'
-                  : 'bg-blue-50 border-blue-100 hover:bg-blue-100/70'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`size-9 rounded-lg flex items-center justify-center shrink-0 ${icons.bgClass}`}
-                >
-                  <span
-                    className={`material-symbols-outlined text-[20px] ${icons.textClass}`}
-                  >
-                    {config?.icon || icons.icon}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-bold leading-snug ${action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet ? 'text-gray-400' : 'text-[#1e40af]'}`}>
-                    {config?.title || action.label}
-                  </p>
-                  <p className={`text-xs mt-1 leading-relaxed ${action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet ? 'text-gray-400' : 'text-blue-500'}`}>
-                    {config?.subtitle || action.description}
-                  </p>
-                  {action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet && (
-                    <p className="text-xs text-amber-600 mt-1 font-medium flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">lock</span>
-                      Complete resignation letter & exit interview requirements first
-                    </p>
-                  )}
-                </div>
-                <span
-                  className={`material-symbols-outlined transition-colors shrink-0 ${
-                    action.type === 'ADVANCE_OFFBOARDING_PHASE' && !offboardingPreConditionsMet
-                      ? 'text-gray-300'
-                      : 'text-blue-400 group-hover:text-blue-600'
-                  }`}
-                  style={{ fontSize: '20px' }}
-                >
-                  chevron_right
-                </span>
-              </div>
-            </button>
+            />
           );
         })}
-
         {genericTransitions.map((transition) => (
-          <button
+          <ActionButton
             key={`workflow-transition-${transition.id}`}
-            type="button"
+            target={transition.toStatus}
+            icon={transition.toStatus === 'REJECTED' ? 'cancel' : 'swap_horiz'}
+            {...transitionCopy(transition)}
+            hint={transition.requiresComment ? 'Comment required.' : undefined}
+            disabled={directLoading}
             onClick={() => setActiveTransition(transition)}
-            className="w-full text-left border rounded-xl p-4 transition-colors group bg-blue-50 border-blue-100 hover:bg-blue-100/70"
-          >
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg flex items-center justify-center shrink-0 bg-blue-100">
-                <span className="material-symbols-outlined text-[20px] text-blue-600">swap_horiz</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold leading-snug text-[#1e40af]">
-                  {transition.transitionLabel || `Move to ${humanizeStatus(transition.toStatus)}`}
-                </p>
-                <p className="text-xs mt-1 leading-relaxed text-blue-500">
-                  Move this request to {humanizeStatus(transition.toStatus)}
-                  {transition.requiresComment ? ' (comment required)' : ''}
-                </p>
-              </div>
-              <span className="material-symbols-outlined text-blue-400 group-hover:text-blue-600 shrink-0" style={{ fontSize: '20px' }}>
-                chevron_right
-              </span>
-            </div>
-          </button>
+          />
         ))}
       </div>
 
@@ -670,7 +601,7 @@ const DecisionPanel: React.FC<DecisionPanelProps> = ({
       {activeModal && !hasWorkflowModalConfig(activeModal) && (
         <FallbackConfirmModal
           open={!!activeModal}
-          title={String(activeModal).replace(/_/g, ' ')}
+          title={actions.find((action) => actionToModalKey(action.type) === activeModal)?.label || 'Confirm action'}
           onConfirm={async () => {
             // Attempt direct service call for unconfigured actions
             try {
@@ -696,6 +627,47 @@ const DecisionPanel: React.FC<DecisionPanelProps> = ({
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
+
+interface ActionButtonProps {
+  target: string;
+  icon: string;
+  label: string;
+  description: string;
+  hint?: string;
+  disabled: boolean;
+  onClick: () => void;
+}
+
+function ActionButton({ target, icon, label, description, hint, disabled, onClick }: ActionButtonProps) {
+  const id = React.useId();
+  const style = target === 'START_IT_REVIEW' || target === 'IN_REVIEW'
+    ? 'bg-blue-700 text-white border-blue-700 hover:bg-blue-800'
+    : target === 'CANCEL_REQUEST' || target === 'CANCELLED'
+      ? 'bg-white text-gray-800 border-gray-500 hover:bg-gray-50'
+      : target === 'REJECTED'
+        ? 'bg-white text-red-700 border-red-600 hover:bg-red-50'
+        : 'bg-blue-50 text-blue-900 border-blue-200 hover:bg-blue-100';
+  return (
+    <button
+      type="button"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={`${id}-description`}
+      disabled={disabled}
+      onClick={onClick}
+      className={`w-full flex items-center gap-3 text-left border rounded-xl p-4 transition-colors focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${style}`}
+    >
+      <span aria-hidden="true" className="material-symbols-outlined text-xl shrink-0">{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span id={`${id}-label`} className="block text-sm font-bold leading-snug">{label}</span>
+        <span id={`${id}-description`} className="block text-xs mt-1 leading-relaxed">
+          {description}
+          {hint && <span className="block mt-1 font-medium">{hint}</span>}
+        </span>
+      </span>
+      <span aria-hidden="true" className="material-symbols-outlined text-xl shrink-0">chevron_right</span>
+    </button>
+  );
+}
 
 /**
  * Maps WorkflowActionType to the ModalType key used in WORKFLOW_MODAL_CONFIG.
@@ -787,8 +759,8 @@ const FallbackConfirmModal: React.FC<FallbackConfirmModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6">
-        <h3 className="text-lg font-bold text-gray-900 mb-4 capitalize">
-          {title.replace(/_/g, ' ')}
+        <h3 className="text-lg font-bold text-gray-900 mb-4">
+          {title}
         </h3>
         <p className="text-sm text-gray-600 mb-6">
           Are you sure you want to proceed with this action?

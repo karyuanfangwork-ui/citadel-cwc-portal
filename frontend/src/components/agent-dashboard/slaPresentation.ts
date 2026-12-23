@@ -1,14 +1,21 @@
-import { DashboardSlaState } from '../../services/agent-dashboard.service';
+import type { DashboardSlaState } from '../../services/agent-dashboard.service';
+
+function durationLabel(ms: number) {
+  const minutes = Math.floor(Math.abs(ms) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const unit = (n: number, name: string) => `${n} ${name}${n === 1 ? '' : 's'}`;
+  if (days) return unit(days, 'day') + (hours % 24 ? ` ${unit(hours % 24, 'hour')}` : '');
+  if (hours) return unit(hours, 'hour') + (minutes % 60 ? ` ${minutes % 60} min` : '');
+  return minutes ? `${minutes} min` : '<1 min';
+}
 
 export function slaPresentation(state: DashboardSlaState, remainingMs: number | null) {
-  const positive = remainingMs === null ? null : Math.abs(remainingMs);
-  const hours = positive === null ? 0 : Math.floor(positive / 3_600_000);
-  const days = Math.floor(hours / 24);
-  const mins = Math.floor((positive ?? 0) / 60_000) % 60;
-  const duration = days > 0 ? `${days}d ${hours % 24}h` : hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  const duration = remainingMs === null ? null : durationLabel(remainingMs);
+  const left = duration ? ` · ${duration} left` : '';
   const labels: Record<DashboardSlaState, string> = {
-    BREACHED: `Breached ${duration} ago`, DUE_SOON: `${duration} left`, ON_TRACK: `${duration} left`,
-    PAUSED: `Paused · ${duration} remaining`, NO_SLA: 'No SLA', MET: 'Met SLA', MISSED: 'Missed SLA at resolution',
+    BREACHED: duration ? `${duration} overdue` : 'Overdue', DUE_SOON: `Due soon${left}`, ON_TRACK: `On track${left}`,
+    PAUSED: duration ? `Paused · ${duration} remaining` : 'Paused', NO_SLA: 'No SLA', MET: 'Met SLA', MISSED: 'Missed SLA at resolution',
     NOT_APPLICABLE: 'Not applicable', UNKNOWN: 'SLA outcome unavailable',
   };
   const classes: Record<DashboardSlaState, string> = {

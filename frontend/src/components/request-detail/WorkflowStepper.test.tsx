@@ -17,7 +17,8 @@ describe('buildJourneySteps', () => {
 
   it('respects a non-final HR completed stage and a configured IT final stage', () => {
     const { rerender } = render(<WorkflowStepper request={{ ...request, status: 'COMPLETED' }} workflowSteps={[{ step: 'COMPLETED', label: 'Completed', order: 2, isFinal: false }]} />);
-    expect(screen.getByText(/Paused — 1h 0m remaining/)).toBeVisible();
+    expect(screen.getByRole('button', { name: /Completed — current/ })).toBeVisible();
+    expect(screen.queryByText(/Paused|remaining|Breached/)).toBeNull();
     rerender(<WorkflowStepper request={{ ...request, status: 'IT_ARCHIVED' }} workflowSteps={[{ step: 'IT_ARCHIVED', label: 'Archived', order: 3, isFinal: true }]} />);
     expect(screen.queryByText(/Paused|Breached/)).toBeNull();
     expect(screen.getAllByRole('button', { name: /Archived — terminal/ }).length).toBeGreaterThan(0);

@@ -6,6 +6,7 @@
  */
 
 import { enqueuePdf } from './pdfJob.service';
+import { stripHtml } from '../utils/sanitize';
 import prisma from '../utils/prisma';
 import { AppError } from '../middleware/error.middleware';
 import escapeHtml from 'escape-html';
@@ -383,7 +384,7 @@ function buildHtml(req: RequestForPdf): string {
 
   <div class="header">
     <div class="header-left">
-      <h1>${escapeHtml(req.summary)}</h1>
+      <h1>${escapeHtml(stripHtml(req.summary))}</h1>
       <div class="ref">${escapeHtml(req.referenceNumber)} &middot; ${req.serviceDesk ? escapeHtml(req.serviceDesk.name) : ''} ${req.requestType ? '&middot; ' + escapeHtml(req.requestType.name) : ''}</div>
     </div>
     <div class="header-right">

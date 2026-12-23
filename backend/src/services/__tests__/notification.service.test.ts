@@ -36,6 +36,8 @@ jest.mock('../../utils/prisma', () => ({
   default: mockPrisma,
 }));
 
+jest.mock('../../queues/notification.queue', () => ({ enqueueNotificationDelivery: jest.fn() }));
+
 jest.mock('../email.service', () => ({
   sendEmail: jest.fn(),
   renderTemplate: jest.fn((template: string, vars: Record<string, string>) =>
@@ -149,6 +151,18 @@ describe('notification.service durable pipeline', () => {
     }));
     expect(mockPrisma.notificationDelivery.createMany).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
     expect(result).toEqual({ eventId: 'event-1', deliveryIds: ['delivery-in-app', 'delivery-email'] });
+  });
+
+  it('renders both request title aliases without legacy markup', async () => {
+    const delivery = await mockPrisma.notificationDelivery.findUnique({ where: { id: 'delivery-in-app' } });
+    delivery.event.payload.relatedRequestId = 'request-1';
+    mockPrisma.notificationDelivery.findUnique.mockResolvedValueOnce(delivery);
+    mockPrisma.request.findUnique.mockResolvedValue({ summary: 'Help: &lt;p&gt;A &amp; B &lt;a target=&quot;_bla' });
+    mockPrisma.notificationTemplate.findFirst.mockResolvedValue({ pushTitle: '{{requestTitle}}', pushBody: '{{summary}}' });
+    await deliverNotification('delivery-in-app');
+    expect(mockPrisma.notification.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ subject: 'Help: A & B', body: 'Help: A & B' }),
+    }));
   });
 
   it('deliverNotification persists inbox state before SSE wake-up', async () => {

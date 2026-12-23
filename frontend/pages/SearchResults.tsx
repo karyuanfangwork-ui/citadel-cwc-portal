@@ -41,7 +41,9 @@ const SearchResults: React.FC = () => {
         const flat: SearchResult[] = [];
         if (Array.isArray(data)) {
           // Already a flat array (shouldn't happen with global search but handle gracefully)
-          setResults(data);
+          setResults(data.map(result => result.type === 'request'
+            ? { ...result, title: stripHtml(result.title) }
+            : result));
           return;
         }
         if (data?.requests) {

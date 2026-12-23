@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import DOMPurify from 'dompurify';
-import { stripHtml } from '@/src/utils/format';
+import { formatRequestDate } from '@/src/utils/requestDate';
 import CustomFieldsPanel from '@/src/components/request-detail/CustomFieldsPanel';
 import AssignAgentModal from '@/src/components/request-detail/AssignAgentModal';
 import { getRequestStatusLabel } from '@/src/utils/requestStatusLabels';
@@ -45,21 +45,12 @@ interface RequestFormFieldsProps {
   onCustomFieldsSaved?: (updatedCustomFields: Record<string, any>) => void;
 }
 
-const formatDateTime = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const labelClass = 'block text-xs font-semibold text-slate-600 uppercase tracking-wide';
 
 const PRIORITY_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   CRITICAL: { bg: 'bg-red-100', text: 'text-red-700', label: 'Critical' },
-  HIGH:     { bg: 'bg-orange-100', text: 'text-orange-700', label: 'High' },
-  MEDIUM:   { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Medium' },
+  HIGH:     { bg: 'bg-orange-100', text: 'text-orange-900', label: 'High' },
+  MEDIUM:   { bg: 'bg-amber-100', text: 'text-amber-900', label: 'Medium' },
   LOW:      { bg: 'bg-gray-100', text: 'text-gray-700', label: 'Low' },
 };
 
@@ -111,24 +102,18 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
 
   const priorityStyle = PRIORITY_STYLES[request.priority || ''] || PRIORITY_STYLES.MEDIUM;
   const statusStyle = STATUS_STYLES[request.status] || { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-400' };
+  const finishedAt = request.completedAt || request.resolvedAt;
   const requestDescription = displayDescription(request);
 
   return (
     <>
       {/* Request Summary */}
-      <section>
-        <div className="mb-6">
-          <span className="text-xs font-bold text-[#44546f] uppercase tracking-widest">
-            Case Summary
-          </span>
-          <h1 className="text-3xl font-bold text-[#101418] mt-1">{stripHtml(request.summary)}</h1>
-        </div>
-
+      <section aria-label="Request details">
         {/* ─── Request Metadata Card ─── */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 bg-white border border-gray-100 rounded-xl p-5 mb-6 shadow-sm">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 [overflow-wrap:anywhere] bg-white border border-gray-100 rounded-xl p-4 mb-4 shadow-sm">
           {/* Row: Status + Priority */}
           <div>
-            <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Status</span>
+            <span className={labelClass}>Status</span>
             <div className="mt-1">
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${statusStyle.bg} ${statusStyle.text}`}>
                 <span className={`size-1.5 rounded-full ${statusStyle.dot}`} />
@@ -138,7 +123,7 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
           </div>
           {request.priority && (
             <div>
-              <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Priority</span>
+              <span className={labelClass}>Priority</span>
               <div className="mt-1">
                 <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${priorityStyle.bg} ${priorityStyle.text}`}>
                   {priorityStyle.label}
@@ -148,8 +133,8 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
           )}
 
           {/* Row: Requester + Assigned To */}
-          <div>
-            <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Requester</span>
+          <div className="col-span-2 sm:col-span-1">
+            <span className={labelClass}>Requester</span>
             <div className="mt-1 flex items-center gap-2">
               <div className="size-7 rounded-full bg-[#0052cc] flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {request.requester
@@ -157,20 +142,20 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
                   : '?'}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#101418] truncate">
+                <p className="text-sm font-semibold text-[#101418]">
                   {request.requester
                     ? `${request.requester.firstName} ${request.requester.lastName}`
                     : '—'}
                 </p>
                 {request.requester?.email && (
-                  <p className="text-xs text-[#8993a4] truncate">{request.requester.email}</p>
+                  <p className="text-xs text-slate-600">{request.requester.email}</p>
                 )}
               </div>
             </div>
           </div>
-          <div>
-            <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">
-              {canReassign ? 'Assigned To' : 'Assigned To'}
+          <div className="col-span-2 sm:col-span-1">
+            <span className={labelClass}>
+              Assigned To
             </span>
             <div className="mt-1">
               {canReassign ? (
@@ -186,14 +171,14 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
                         {request.assignedTo.firstName?.[0] || ''}{request.assignedTo.lastName?.[0] || ''}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#101418] truncate">
+                        <p className="text-sm font-semibold text-[#101418]">
                           {request.assignedTo.firstName} {request.assignedTo.lastName}
                         </p>
                         {request.assignedTeam && (
-                          <p className="text-xs text-[#8993a4] truncate">{request.assignedTeam}</p>
+                          <p className="text-xs text-slate-600">{request.assignedTeam}</p>
                         )}
                       </div>
-                      <span className="material-symbols-outlined text-[16px] text-[#8993a4] opacity-0 group-hover:opacity-100 transition-opacity" style={{ fontSize: '16px' }}>
+                      <span className="material-symbols-outlined text-[16px] text-slate-600 group-hover:text-blue-800 transition-opacity" style={{ fontSize: '16px' }}>
                         swap_horiz
                       </span>
                     </>
@@ -212,16 +197,16 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
                         {request.assignedTo.firstName?.[0] || ''}{request.assignedTo.lastName?.[0] || ''}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#101418] truncate">
+                        <p className="text-sm font-semibold text-[#101418]">
                           {request.assignedTo.firstName} {request.assignedTo.lastName}
                         </p>
                         {request.assignedTeam && (
-                          <p className="text-xs text-[#8993a4] truncate">{request.assignedTeam}</p>
+                          <p className="text-xs text-slate-600">{request.assignedTeam}</p>
                         )}
                       </div>
                     </>
                   ) : (
-                    <p className="text-sm text-[#8993a4]">Unassigned</p>
+                    <p className="text-sm text-slate-600">Unassigned</p>
                   )}
                 </div>
               )}
@@ -231,41 +216,36 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
           {/* Row: Service Desk + Request Type */}
           {request.serviceDesk?.name && (
             <div>
-              <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Service Desk</span>
+              <span className={labelClass}>Service Desk</span>
               <p className="mt-1 text-sm font-medium text-[#101418]">{request.serviceDesk.name}</p>
             </div>
           )}
           {request.requestType?.name && (
             <div>
-              <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Request Type</span>
+              <span className={labelClass}>Request Type</span>
               <p className="mt-1 text-sm font-medium text-[#101418]">{request.requestType.name}</p>
             </div>
           )}
 
-          {/* Row: Created + Completed/Resolved */}
-          <div>
-            <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">Created</span>
-            <p className="mt-1 text-sm text-[#101418]">{formatDateTime(request.createdAt)}</p>
-          </div>
-          {(request.completedAt || request.resolvedAt) && (
-            <div>
-              <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider">
-                {request.completedAt ? 'Completed' : 'Resolved'}
-              </span>
-              <p className="mt-1 text-sm text-[#101418]">
-                {formatDateTime(request.completedAt || request.resolvedAt!)}
-              </p>
+          <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-2">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className={labelClass}>Created</span>
+              <time dateTime={request.createdAt} className="text-sm text-slate-800">{formatRequestDate(request.createdAt)}</time>
             </div>
-          )}
+            {finishedAt && (
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className={labelClass}>{request.completedAt ? 'Completed' : 'Resolved'}</span>
+                <time dateTime={finishedAt} className="text-sm text-slate-800">{formatRequestDate(finishedAt)}</time>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6 shadow-sm">
-          <span className="text-[11px] font-semibold text-[#8993a4] uppercase tracking-wider block mb-2">
-            Description
-          </span>
+        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-4 shadow-sm [overflow-wrap:anywhere]">
+          <h2 className="text-base font-semibold text-slate-900 mb-2">Description</h2>
           {request.serviceDesk?.code === 'IT' && requestDescription ? (
             <div
-              className="text-[#101418] leading-relaxed text-sm tiptap-content"
+              className="text-[#101418] leading-relaxed text-sm tiptap-content request-description"
               dangerouslySetInnerHTML={{
                 __html: DOMPurify.sanitize(requestDescription, {
                   ALLOWED_TAGS: ['b', 'i', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'p', 'br'],
@@ -274,7 +254,7 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
               }}
             />
           ) : (
-            <p className="text-[#101418] leading-relaxed text-sm">
+            <p className="text-[#101418] leading-relaxed text-sm whitespace-pre-wrap">
               {requestDescription || 'No detailed description provided.'}
             </p>
           )}
@@ -318,8 +298,8 @@ const RequestFormFields: React.FC<RequestFormFieldsProps> = ({
             </div>
             <div className="bg-green-50 p-6 rounded-xl border border-green-100">
               <p className="text-[#101418] leading-relaxed">{resolutionActivity.message}</p>
-              <p className="text-xs text-[#8993a4] mt-3">
-                Resolved by {resolutionActivity.authorName} &middot; {formatDateTime(resolutionActivity.createdAt)}
+              <p className="text-xs text-slate-600 mt-3">
+                Resolved by {resolutionActivity.authorName} &middot; {formatRequestDate(resolutionActivity.createdAt)}
               </p>
             </div>
           </section>

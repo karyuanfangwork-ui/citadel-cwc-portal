@@ -1,3 +1,28 @@
+import type { AvailableTransition } from '../services/request.service';
+
+const reviewCopy = { label: 'Start review', description: 'Begin checking the request details.' };
+const cancelCopy = {
+  label: 'Cancel request',
+  description: 'Use this if the request was submitted by mistake or is no longer needed.',
+};
+
+function readableLabel(value: string) {
+  if (!/^[A-Z][A-Z0-9_ ]*$/.test(value)) return value;
+  return value[0] + value.slice(1).toLowerCase().replace(/_/g, ' ');
+}
+
+export function transitionCopy({ toStatus, transitionLabel }: AvailableTransition) {
+  if (toStatus === 'REJECTED') return { label: 'Reject request', description: 'Decline the request instead of completing it.' };
+  if (toStatus === 'CANCELLED') return cancelCopy;
+  if (toStatus === 'IN_REVIEW') return reviewCopy;
+  const destination = readableLabel(toStatus);
+  const label = transitionLabel?.trim();
+  return {
+    label: label ? readableLabel(label) : `Move to ${destination}`,
+    description: `The request status will change to ${destination}.`,
+  };
+}
+
 export type WorkflowActionType =
   | 'SUBMIT_FOR_APPROVAL'
   | 'START_PROCUREMENT'
@@ -611,8 +636,7 @@ export function getWorkflowActions(
   if (status === 'SUBMITTED' && !isProcurement && !isHR && !requiresApproval && serviceDeskCode === 'IT') {
     actions.push({
       type: 'START_IT_REVIEW',
-      label: 'Start Review',
-      description: 'Begin reviewing this request and move it to In Review.',
+      ...reviewCopy,
       variant: 'primary',
     });
   }
@@ -904,8 +928,7 @@ export function getWorkflowActions(
   if (canActOnDesk && CANCELLABLE_STATUSES.has(status)) {
     actions.push({
       type: 'CANCEL_REQUEST',
-      label: 'Cancel Request',
-      description: 'Cancel this request as CANCELLED (distinct from REJECTED). Use when a ticket was submitted in error or is no longer needed.',
+      ...cancelCopy,
       variant: 'danger',
     });
   }
@@ -913,8 +936,7 @@ export function getWorkflowActions(
   if (isAdmin && !CANCELLABLE_STATUSES.has(status) && status !== 'RESOLVED' && status !== 'REJECTED' && status !== 'CANCELLED' && status !== 'COMPLETED' && status !== 'OFFBOARDING_COMPLETED' && status !== 'ONBOARDING_COMPLETED' && status !== 'REIMBURSEMENT_CLOSED' && status !== 'TICKET_CLOSED_FIN' && status !== 'CHARGEBACK_COMPLETED' && status !== 'LOA_REJECTED') {
     actions.push({
       type: 'CANCEL_REQUEST',
-      label: 'Cancel Request',
-      description: 'Cancel this request as CANCELLED (distinct from REJECTED). Admin override for any non-terminal status.',
+      ...cancelCopy,
       variant: 'danger',
     });
   }

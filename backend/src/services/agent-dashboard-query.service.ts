@@ -59,12 +59,6 @@ function queryFilters(query: DashboardQuery): Prisma.Sql[] {
   const where: Prisma.Sql[] = [];
   if (query.requestTypeId) where.push(Prisma.sql`r.request_type_id = ${query.requestTypeId}::uuid`);
   if (query.priority) where.push(Prisma.sql`r.priority::text = ${query.priority}`);
-  if (query.queue === 'open') where.push(Prisma.sql`NOT (${anyStatus(Prisma.sql`r.status`, CLOSED)})`);
-  if (query.queue === 'closed') where.push(anyStatus(Prisma.sql`r.status`, CLOSED));
-  if (query.queue === 'unassigned') {
-    where.push(Prisma.sql`NOT (${anyStatus(Prisma.sql`r.status`, CLOSED)})`);
-    where.push(Prisma.sql`r.assigned_to_id IS NULL`);
-  }
   if (query.search) {
     const nameParts = query.search.trim().split(/\s+/);
     const fullName = nameParts.length > 1
@@ -151,6 +145,15 @@ export function buildDashboardSlaMetricsQuery(
     WHERE ${Prisma.join(where, ' AND ')}`;
 }
 
+function attentionWhere(state: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`((${state}) IN ('BREACHED', 'DUE_SOON') OR r.priority::text IN ('CRITICAL', 'HIGH'))`;
+}
+
+const attentionOrder = Prisma.sql`CASE sla_state WHEN 'BREACHED' THEN 0 WHEN 'DUE_SOON' THEN 1 ELSE 2 END,
+  CASE WHEN sla_state IN ('BREACHED', 'DUE_SOON') THEN due_at END ASC NULLS LAST,
+  CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END,
+  created_at ASC, id ASC`;
+
 export function buildDashboardAttentionQuery(
   principal: PolicyPrincipal,
   scope: DashboardScope,
@@ -159,7 +162,7 @@ export function buildDashboardAttentionQuery(
 ): Prisma.Sql {
   const where = [...baseScopeWhere(principal, scope, requestTypeId), Prisma.sql`NOT (${anyStatus(Prisma.sql`r.status`, CLOSED)})`];
   const state = dashboardSlaStateExpression(now);
-  where.push(Prisma.sql`((${state}) IN ('BREACHED', 'DUE_SOON') OR r.priority::text IN ('CRITICAL', 'HIGH'))`);
+  where.push(attentionWhere(state));
   return Prisma.sql`WITH attention AS (
     SELECT r.id, r.created_at, r.priority, (${state}) AS sla_state,
       COALESCE(clocks.current_due_at, r.sla_due_at) AS due_at
@@ -169,10 +172,7 @@ export function buildDashboardAttentionQuery(
   SELECT count(*)::int AS total,
     COALESCE(ARRAY(
       SELECT id FROM attention
-      ORDER BY CASE sla_state WHEN 'BREACHED' THEN 0 WHEN 'DUE_SOON' THEN 1 ELSE 2 END,
-        CASE WHEN sla_state IN ('BREACHED', 'DUE_SOON') THEN due_at END ASC NULLS LAST,
-        CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END,
-        created_at ASC, id ASC
+      ORDER BY ${attentionOrder}
       LIMIT 3
     ), ARRAY[]::uuid[]) AS ids
   FROM attention`;
@@ -186,6 +186,12 @@ export function buildDashboardSlaPageQuery(
   const where = [...visibilityWhere(principal, query.scope), ...queryFilters(query)];
   const state = dashboardSlaStateExpression(now);
   if (query.slaState) where.push(Prisma.sql`(${state}) = ${query.slaState}`);
+  // Tabs retain list filters but clear the selected queue and attention drill-down.
+  const pageFilters: Prisma.Sql[] = [];
+  if (query.queue === 'open' || query.queue === 'unassigned') pageFilters.push(Prisma.sql`NOT is_terminal`);
+  if (query.queue === 'unassigned') pageFilters.push(Prisma.sql`assigned_to_id IS NULL`);
+  if (query.queue === 'closed') pageFilters.push(Prisma.sql`is_terminal`);
+  if (query.attentionOnly) pageFilters.push(attentionWhere(Prisma.sql`r.sla_state`));
   let orderBy: Prisma.Sql;
   if (query.queue === 'closed' && query.sort === 'urgency') {
     orderBy = Prisma.sql`m.updated_at DESC, m.id ASC`;
@@ -195,6 +201,8 @@ export function buildDashboardSlaPageQuery(
     orderBy = Prisma.sql`m.created_at DESC, m.id ASC`;
   } else if (query.sort === 'updated-desc') {
     orderBy = Prisma.sql`m.updated_at DESC, m.id ASC`;
+  } else if (query.attentionOnly) {
+    orderBy = attentionOrder;
   } else {
     orderBy = Prisma.sql`
       CASE WHEN m.is_terminal THEN 1 ELSE 0 END ASC,
@@ -205,14 +213,14 @@ export function buildDashboardSlaPageQuery(
   }
 
   return Prisma.sql`WITH matched AS (
-    SELECT r.id, r.status, r.created_at, r.updated_at, r.priority,
+    SELECT r.id, r.status, r.created_at, r.updated_at, r.priority, r.assigned_to_id,
       r.status = ANY(ARRAY[${Prisma.join(CLOSED)}]::text[]) AS is_terminal,
-      COALESCE(clocks.current_due_at, clocks.completed_due_at, r.sla_due_at) AS due_at,
+      ${query.attentionOnly ? Prisma.sql`COALESCE(clocks.current_due_at, r.sla_due_at)` : Prisma.sql`COALESCE(clocks.current_due_at, clocks.completed_due_at, r.sla_due_at)`} AS due_at,
       (${state}) AS sla_state
     ${requestSlaFromSql()}
     WHERE ${Prisma.join(where, ' AND ')}
   ), matching_state AS (
-    SELECT * FROM matched ${query.slaState ? Prisma.sql`WHERE sla_state = ${query.slaState}` : Prisma.empty}
+    SELECT * FROM matched r ${pageFilters.length ? Prisma.sql`WHERE ${Prisma.join(pageFilters, ' AND ')}` : Prisma.empty}
   ), page AS (
     SELECT m.id, row_number() OVER (ORDER BY ${orderBy}) AS position
     FROM matching_state m
@@ -221,5 +229,10 @@ export function buildDashboardSlaPageQuery(
   )
   SELECT
     (SELECT count(*)::int FROM matching_state) AS total,
+    (SELECT json_build_object(
+      'all', count(*), 'open', count(*) FILTER (WHERE NOT is_terminal),
+      'closed', count(*) FILTER (WHERE is_terminal),
+      'unassigned', count(*) FILTER (WHERE NOT is_terminal AND assigned_to_id IS NULL)
+    ) FROM matched) AS counts,
     COALESCE(ARRAY(SELECT id FROM page ORDER BY position), ARRAY[]::uuid[]) AS ids`;
 }

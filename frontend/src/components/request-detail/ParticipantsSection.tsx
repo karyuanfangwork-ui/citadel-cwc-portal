@@ -148,7 +148,7 @@ export default function ParticipantsSection({ requestId, canEdit }: Participants
                     </div>
                 ))}
                 {participants.length === 0 && (
-                    <span className="text-xs text-gray-400">No participants yet</span>
+                    <span className="text-xs text-gray-600">No participants yet</span>
                 )}
             </div>
 
@@ -160,13 +160,14 @@ export default function ParticipantsSection({ requestId, canEdit }: Participants
                         type="text"
                         value={query}
                         onChange={handleQueryChange}
+                        aria-label="Search for participants by name or email"
                         placeholder="Search name or email..."
-                        className="w-full text-xs border border-blue-400 rounded-md px-2 py-1.5 outline-none"
+                        className="w-full text-xs border border-blue-400 rounded-md px-2 py-1.5 focus-visible:ring-2 focus-visible:ring-blue-700"
                     />
                     {(results.length > 0 || loading) && (
                         <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-gray-200 rounded-md shadow-lg z-20 max-h-48 overflow-y-auto">
                             {loading && (
-                                <div className="px-3 py-2 text-xs text-gray-400">Searching...</div>
+                                <div className="px-3 py-2 text-xs text-gray-600">Searching...</div>
                             )}
                             {results.map((u) => (
                                 <button
@@ -180,7 +181,7 @@ export default function ParticipantsSection({ requestId, canEdit }: Participants
                                     </span>
                                     <span>
                                         <span className="font-medium">{u.firstName} {u.lastName}</span>
-                                        <span className="text-gray-400 ml-1">{u.email}</span>
+                                        <span className="text-gray-600 ml-1">{u.email}</span>
                                     </span>
                                 </button>
                             ))}

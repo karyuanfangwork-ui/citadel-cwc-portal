@@ -1,3 +1,4 @@
+import { formatRequestDate } from '../../utils/requestDate';
 import React, { useState, useRef } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { requestService } from '../../services/request.service';
@@ -248,9 +249,6 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
     }
   };
 
-  const formatTime = (d: string) =>
-    new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
-
   const initials = (name: string) =>
     name.split(' ').filter(Boolean).map(p => p[0]).join('').slice(0, 2).toUpperCase();
 
@@ -290,7 +288,7 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
       {/* Activity list */}
       <div className="p-4 space-y-4 max-h-96 overflow-y-auto">
         {sortedFiltered.length === 0 ? (
-          <p className="text-xs text-gray-400 text-center py-6">No activity yet</p>
+          <p className="text-xs text-gray-600 text-center py-6">No activity yet</p>
         ) : (
           sortedFiltered.map(a => {
             const isOptimistic = a.id.startsWith('temp-');
@@ -304,13 +302,13 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
                 {a.isSystemGenerated ? '⚙' : initials(a.authorName)}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-gray-400 mb-1">
+                <div className="text-xs text-slate-600 mb-1">
                   <span className="font-bold text-gray-600">{a.authorName}</span>
                   {a.isInternal && <span className="ml-1.5 text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">INTERNAL</span>}
-                  <span className="ml-1.5">{formatTime(a.createdAt)}</span>
+                  <time className="ml-1.5" dateTime={a.createdAt}>{formatRequestDate(a.createdAt)}</time>
                   {isOptimistic && <span className="ml-1.5 text-[9px] font-bold text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">Sending...</span>}
                 </div>
-                <p className={`text-sm text-gray-700 leading-relaxed ${
+                <p className={`text-sm text-gray-700 leading-relaxed [overflow-wrap:anywhere] ${
                   a.isInternal ? 'bg-amber-50 border-l-2 border-amber-400 pl-3 py-1 rounded-r italic' : ''
                 }`}>
                   {displayMessage}
@@ -385,11 +383,11 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
                     <span className="text-base">{getFileIcon(file.type)}</span>
                   )}
                   <span className="max-w-[100px] truncate text-gray-700 font-medium">{file.name}</span>
-                  <span className="text-gray-400">({formatFileSize(file.size)})</span>
+                  <span className="text-gray-600">({formatFileSize(file.size)})</span>
                   <button
                     type="button"
                     onClick={() => removePendingFile(idx)}
-                    className="ml-1 text-gray-400 hover:text-red-500 transition-colors"
+                    className="ml-1 text-gray-600 hover:text-red-500 transition-colors"
                     title="Remove file"
                   >
                     ✕
@@ -399,13 +397,14 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between mt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
             {canPostInternal ? (
               <button
                 type="button"
+                aria-pressed={isInternal}
                 onClick={() => setIsInternal(!isInternal)}
                 className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors ${
-                  isInternal ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  isInternal ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
               >
                 <span className={`w-8 h-4 rounded-full relative transition-colors ${isInternal ? 'bg-amber-500' : 'bg-gray-300'}`}>
@@ -427,7 +426,7 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={pendingFiles.length >= MAX_FILES || submitting}
-                className="flex items-center gap-1 px-3 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1 px-3 py-2 text-xs font-bold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-50 transition-colors"
                 title={`Attach file (${pendingFiles.length}/${MAX_FILES})`}
               >
                 <span className="text-sm">📎</span>
@@ -528,7 +527,7 @@ function AttachmentCard({ attachment, requestId, canDelete, onDelete }: Attachme
       >
         {loading ? (
           <div className="w-full h-24 bg-gray-100 flex items-center justify-center">
-            <span className="text-gray-400 text-xs animate-pulse">Loading…</span>
+            <span className="text-gray-600 text-xs animate-pulse">Loading…</span>
           </div>
         ) : blobUrl ? (
           <img
@@ -539,7 +538,7 @@ function AttachmentCard({ attachment, requestId, canDelete, onDelete }: Attachme
           />
         ) : (
           <div className="w-full h-24 bg-gray-100 flex items-center justify-center">
-            <span className="text-gray-400 text-lg">🖼️</span>
+            <span className="text-gray-600 text-lg">🖼️</span>
           </div>
         )}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
@@ -570,7 +569,7 @@ function AttachmentCard({ attachment, requestId, canDelete, onDelete }: Attachme
         >
           {attachment.fileName}
         </button>
-        <span className="text-[10px] text-gray-400">
+        <span className="text-[10px] text-gray-600">
           {formatFileSize(attachment.fileSize)}
           {isPdf && ' · Click to preview'}
         </span>

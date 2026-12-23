@@ -6,6 +6,7 @@ import { AgentDashboardResponse } from '../../services/agent-dashboard.service';
 import { AuthRequest } from '../../middleware/auth.middleware';
 
 const response: AgentDashboardResponse = {
+  supportsAttentionFilter: true,
   asOf: '2026-10-10T12:00:00.000Z', scope: 'mine', scopeLabel: 'My work', availableScopes: ['mine'],
   metrics: { open: 0, dueSoon: 0, breached: 0, avgResolutionHours: null, resolutionSampleSize: 0, resolutionWindow: { from: '2026-09-10T12:00:00.000Z', to: '2026-10-10T12:00:00.000Z' } },
   queueCounts: { open: 0, closed: 0, all: 0, unassigned: 0 }, requestTypes: [], attention: { total: 0, tickets: [] }, tickets: [],

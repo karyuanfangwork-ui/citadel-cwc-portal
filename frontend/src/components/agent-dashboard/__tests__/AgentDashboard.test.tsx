@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AgentDashboard from '../../../../pages/AgentDashboard';
 import { agentDashboardService, AgentDashboardResponse } from '../../../services/agent-dashboard.service';
@@ -47,12 +47,14 @@ beforeEach(() => {
 describe('AgentDashboard', () => {
   it('renders server counts, scoped queues, and a real reference link without report data', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Agent Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Support Queue' })).toBeInTheDocument();
+    await screen.findByText('Open tickets');
     expect(screen.getByText('Open tickets')).toBeInTheDocument();
-    expect(screen.getByText('1–1 of 1')).toBeInTheDocument();
+    expect(screen.getByText('1 ticket')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'IT-001' })).toHaveAttribute('href', '/request/IT-001');
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith(expect.objectContaining({ scope: 'mine', queue: 'open', limit: 25 }), expect.any(AbortSignal));
+    expect(screen.getByLabelText('Sort tickets')).toHaveValue('updated-desc');
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ scope: 'mine', queue: 'open', limit: 25, sort: 'updated-desc' }), expect.any(AbortSignal));
   });
 
   it('shows a clear no-team state and hides team-only scopes and queues', async () => {
@@ -60,7 +62,8 @@ describe('AgentDashboard', () => {
     get.mockResolvedValue({ ...dashboardResponse, availableScopes: ['mine'] });
     renderPage();
 
-    expect(await screen.findByText('Your team queue is unavailable because no team is configured. My work remains available.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(/No support team assigned/)).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('combobox', { name: 'Work scope' })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'My team' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Unassigned/ })).not.toBeInTheDocument();
   });
@@ -73,6 +76,66 @@ describe('AgentDashboard', () => {
     await waitFor(() => expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'team', page: 1 }), expect.any(AbortSignal)));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), 'HIGH');
     await waitFor(() => expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ priority: 'HIGH', page: 1 }), expect.any(AbortSignal)));
+  });
+
+  it('restores selected filters and sorting after visiting a ticket and going Back', async () => {
+    const user = userEvent.setup();
+    function Detail() {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(-1)}>Back</button>;
+    }
+    render(<MemoryRouter initialEntries={['/agent']}><Routes>
+      <Route path="/agent" element={<AgentDashboard />} />
+      <Route path="/request/:ref" element={<Detail />} />
+    </Routes></MemoryRouter>);
+    await user.selectOptions(await screen.findByLabelText('Priority'), 'HIGH');
+    await user.selectOptions(screen.getByLabelText('Sort tickets'), 'created-asc');
+    await user.click(await screen.findByRole('link', { name: 'IT-001' }));
+    await user.click(await screen.findByText('Back'));
+    expect(await screen.findByLabelText('Priority')).toHaveValue('HIGH');
+    expect(screen.getByLabelText('Sort tickets')).toHaveValue('created-asc');
+  });
+
+  it.each([['Open tickets', undefined], ['Due soon', 'DUE_SOON'], ['SLA breached', 'BREACHED']])('keeps request type and offers undo for %s', async (label, state) => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.selectOptions(await screen.findByLabelText('Request type'), 'rt-1');
+    await user.selectOptions(screen.getByLabelText('Priority'), 'HIGH');
+    await user.type(screen.getByRole('searchbox'), 'lap');
+    await user.click(screen.getByRole('button', { name: new RegExp(label!, 'i') }));
+    await waitFor(() => expect(document.getElementById('queue-results')).toHaveFocus());
+    const last = get.mock.calls.at(-1)![0];
+    expect(last).toMatchObject({ requestTypeId: 'rt-1', queue: 'open', page: 1, scope: 'mine', sort: 'updated-desc' });
+    expect(last.priority).toBeUndefined();
+    expect(last.search).toBeUndefined();
+    expect(last.slaState).toBe(state);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('lap');
+    expect(screen.getByLabelText('Priority')).toHaveValue('HIGH');
+  });
+
+  it('only enables exact attention on supported servers and removes it on tab change', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Open tickets');
+    expect(screen.queryByRole('button', { name: /View all requiring attention/i })).toBeNull();
+    get.mockResolvedValue({ ...dashboardResponse, supportsAttentionFilter: true });
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(await screen.findByRole('button', { name: /View all requiring attention/i }));
+    expect(get.mock.calls.at(-1)![0]).toMatchObject({ attentionOnly: true, queue: 'open' });
+    await user.click(screen.getByRole('tab', { name: /Closed/ }));
+    expect(get.mock.calls.at(-1)![0].attentionOnly).toBeUndefined();
+  });
+
+  it('keeps filters mounted but hides another scope’s rows while waiting', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const priority = await screen.findByLabelText('Priority');
+    get.mockImplementationOnce(() => new Promise(() => {}));
+    await user.selectOptions(screen.getByLabelText('Work scope'), 'team');
+    expect(screen.getByLabelText('Priority')).toBe(priority);
+    expect(screen.queryByRole('link', { name: 'IT-001' })).toBeNull();
+    expect(screen.queryByText(/IT-001/)).toBeNull();
   });
 
   it('clears selected records when the visible page changes', async () => {

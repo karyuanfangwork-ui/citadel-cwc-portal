@@ -11,6 +11,10 @@
   margin: 0.5em 0;
 }
 
+/* Read-only descriptions don't need the editor's writing space. */
+.tiptap-content.request-description { min-height: 0; }
+.tiptap-content.request-description li > p { margin: 0; }
+
 .tiptap-content h1 {
   font-size: 1.75em;
   font-weight: 800;

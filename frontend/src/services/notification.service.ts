@@ -1,4 +1,5 @@
 import api from './api';
+import { stripHtml } from '../utils/format';
 
 export interface Notification {
   id: string;
@@ -16,6 +17,17 @@ interface NotificationsResponse {
   pagination: { total: number; page: number; limit: number; totalPages: number };
 }
 
+// Also cover notifications materialized before request summaries were plain text.
+function cleanRequestTitle(notification: Notification): Notification {
+  if (!notification.relatedRequestId) return notification;
+  const clean = (text: string) => /(?:<|&lt;)(?:p|a)\b/i.test(text) ? stripHtml(text) : text;
+  return {
+    ...notification,
+    subject: notification.subject && clean(notification.subject),
+    body: clean(notification.body),
+  };
+}
+
 const notificationService = {
   async getNotifications(page = 1, limit = 10): Promise<NotificationsResponse> {
     const response = await api.get(`/notifications?page=${page}&limit=${limit}`);
@@ -23,7 +35,7 @@ const notificationService = {
     // Axios wraps in response.data, so the shape is response.data.data.notifications
     const wrapper = response.data;
     return {
-      data: wrapper.data.notifications,
+      data: wrapper.data.notifications.map(cleanRequestTitle),
       pagination: wrapper.data.pagination,
     };
   },
@@ -37,7 +49,7 @@ const notificationService = {
     const params = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
     const response = await api.get(`/notifications/replay${params}`);
     return {
-      notifications: response.data.data.notifications,
+      notifications: response.data.data.notifications.map(cleanRequestTitle),
       cursor: response.data.data.cursor,
     };
   },

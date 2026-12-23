@@ -1,3 +1,4 @@
+import { formatRequestDate } from '../../utils/requestDate';
 import React, { useState, useMemo } from 'react';
 
 // ---------------------------------------------------------------------------
@@ -38,7 +39,7 @@ const formatRelative = (dateStr: string): string => {
   if (days < 2) return 'yesterday';
   if (days < 7) return `${days}d ago`;
 
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return formatRequestDate(date).split(',')[0];
 };
 
 const initials = (firstName: string, lastName: string) =>
@@ -111,7 +112,7 @@ const ApprovalChain: React.FC<ApprovalChainProps> = ({ approvals }) => {
                   type="button"
                   onClick={() => togglePopover(approval.id)}
                   className="relative z-10 focus:outline-none"
-                  aria-label={`${approval.approver.firstName} ${approval.approver.lastName} — ${isPending ? 'Pending' : approval.status}`}
+                  aria-label={`${approval.approver.firstName} ${approval.approver.lastName} — ${isPending ? 'Pending' : isApproved ? 'Approved' : isRejected ? 'Rejected' : approval.status}`}
                 >
                   {isApproved ? (
                     <div className="size-8 rounded-full bg-emerald-500 flex items-center justify-center shadow-sm">
@@ -162,14 +163,14 @@ const ApprovalChain: React.FC<ApprovalChainProps> = ({ approvals }) => {
                     <>
                       <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Approved</span>
                       {!isPending && (
-                        <span className="text-[10px] text-gray-400">{formatRelative(approval.updatedAt)}</span>
+                        <span className="text-xs text-slate-600">{formatRelative(approval.updatedAt)}</span>
                       )}
                     </>
                   ) : isRejected ? (
                     <>
                       <span className="text-[10px] font-semibold text-red-600 bg-red-50 px-1.5 py-0.5 rounded">Rejected</span>
                       {!isPending && (
-                        <span className="text-[10px] text-gray-400">{formatRelative(approval.updatedAt)}</span>
+                        <span className="text-xs text-slate-600">{formatRelative(approval.updatedAt)}</span>
                       )}
                     </>
                   ) : (
@@ -192,7 +193,7 @@ const ApprovalChain: React.FC<ApprovalChainProps> = ({ approvals }) => {
                       </div>
                       <div>
                         <div className="font-semibold text-gray-800">{approval.approver.firstName} {approval.approver.lastName}</div>
-                        <div className="text-[10px] text-gray-400">{approval.approver.email}</div>
+                        <div className="text-xs text-slate-600">{approval.approver.email}</div>
                       </div>
                     </div>
                     {approval.entity && (
@@ -209,14 +210,14 @@ const ApprovalChain: React.FC<ApprovalChainProps> = ({ approvals }) => {
                           {isApproved ? 'check_circle' : 'cancel'}
                         </span>
                         <span className={`font-semibold ${isApproved ? 'text-emerald-600' : 'text-red-600'}`}>
-                          {approval.status}
+                          {isApproved ? 'Approved' : isRejected ? 'Rejected' : approval.status}
                         </span>
                       </div>
                     )}
                     {approval.status !== 'PENDING' && (
-                      <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                      <div className="flex items-center gap-1 text-xs text-slate-600">
                         <span className="material-symbols-outlined text-xs" aria-hidden="true">schedule</span>
-                        <span>{new Date(approval.updatedAt).toLocaleString()}</span>
+                        <time dateTime={approval.updatedAt}>{formatRequestDate(approval.updatedAt)}</time>
                       </div>
                     )}
                     {isPending && (

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { stripHtml } from '@/src/utils/format';
+import { RequestNavigation } from '../layout/requestNavigation';
 import ActionBanner from '@/src/components/request-detail/ActionBanner';
 import { detectRequestRole } from '@/src/utils/roleDetection';
 import { getRequestStatusLabel } from '@/src/utils/requestStatusLabels';
@@ -23,6 +25,7 @@ interface RequestChild {
 }
 
 interface RequestHeaderProps {
+  toolbar?: React.ReactNode;
   request: {
     id: string;
     referenceNumber: string;
@@ -60,6 +63,7 @@ interface RequestHeaderProps {
 }
 
 const RequestHeader: React.FC<RequestHeaderProps> = ({
+  toolbar,
   request,
   user,
   onActionClick,
@@ -77,6 +81,12 @@ const RequestHeader: React.FC<RequestHeaderProps> = ({
     requestStatus: request.status,
     serviceDeskCode: request.serviceDesk?.code || '',
   });
+  const parent = currentRole === 'agent' && user?.id !== request.requesterId ? '/agent' : '/my-requests';
+  const setParent = React.useContext(RequestNavigation);
+  React.useEffect(() => {
+    setParent(parent);
+    return () => setParent(null);
+  }, [parent, setParent]);
   const waitingForHiringManagerAction = currentRole === 'agent'
     && user?.id !== request.requesterId
     && request.serviceDesk?.code === 'HR'
@@ -105,19 +115,16 @@ const RequestHeader: React.FC<RequestHeaderProps> = ({
   return (
     <>
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 mb-6 text-sm font-medium text-[#44546f]">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 mb-2 text-sm font-medium text-[#44546f]">
         <Link to="/" className="hover:text-[#0052cc]">
           CWC
         </Link>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <Link 
-          to={currentRole === 'agent' && user?.id !== request.requesterId ? "/agent" : "/my-requests"} 
-          className="hover:text-[#0052cc]"
-        >
-          {currentRole === 'agent' && user?.id !== request.requesterId ? "Agent Dashboard" : "My Requests"}
+        <span aria-hidden="true" className="material-symbols-outlined text-sm">chevron_right</span>
+        <Link to={parent} className="hover:text-[#0052cc]">
+          {parent === '/agent' ? 'Support Queue' : 'My Requests'}
         </Link>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#101418] font-bold">{request.referenceNumber}</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-sm">chevron_right</span>
+        <span aria-current="page" className="text-slate-900 font-bold tracking-wide">{request.referenceNumber}</span>
         {request.isConfidential && (
           <span className="inline-flex items-center gap-1 ml-2 px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold uppercase tracking-widest rounded">
             <span className="material-symbols-outlined text-[12px]">lock</span>
@@ -125,6 +132,12 @@ const RequestHeader: React.FC<RequestHeaderProps> = ({
           </span>
         )}
       </nav>
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <h1 className="min-w-0 flex-1 basis-80 text-2xl lg:text-[28px] leading-tight font-bold text-slate-950 [overflow-wrap:anywhere]">
+          {stripHtml(request.summary) || request.requestType?.name || 'Request details'}
+        </h1>
+        {toolbar}
+      </div>
 
       {waitingForHiringManagerAction ? (
         <div role="status" className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-900">
@@ -151,7 +164,7 @@ const RequestHeader: React.FC<RequestHeaderProps> = ({
 
       {/* Child Requests Banner (Onboarding Tickets Created) */}
       {request.childRequests && request.childRequests.length > 0 && (
-        <div className="mb-6 flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+        <div className="mb-6 flex flex-wrap items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
           <span className="material-symbols-outlined text-base">check_circle</span>
           <span className="font-medium">Onboarding ticket created:</span>
           {request.childRequests.map((child, idx) => (

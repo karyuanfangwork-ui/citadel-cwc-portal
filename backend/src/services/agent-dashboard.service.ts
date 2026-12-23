@@ -11,6 +11,7 @@ export type DashboardQueue = 'open' | 'closed' | 'all' | 'unassigned';
 export type DashboardSort = 'urgency' | 'created-desc' | 'created-asc' | 'updated-desc';
 export type DashboardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export interface DashboardQuery {
+  attentionOnly?: boolean;
   scope: DashboardScope; queue: DashboardQueue; page: number; limit: 25 | 50 | 100;
   search?: string; requestTypeId?: string; priority?: DashboardPriority; slaState?: DashboardSlaState; sort: DashboardSort;
 }
@@ -22,6 +23,7 @@ export interface DashboardTicket {
   sla: { state: DashboardSlaState; dueAt: string | null; remainingMs: number | null; completedAt: string | null; evidence: 'resolution-clock' | 'legacy-request' | 'none' };
 }
 export interface AgentDashboardResponse {
+  supportsAttentionFilter: true;
   asOf: string; scope: DashboardScope; scopeLabel: string; availableScopes: DashboardScope[];
   metrics: { open: number; dueSoon: number; breached: number; avgResolutionHours: number | null; resolutionSampleSize: number; resolutionWindow: { from: string; to: string } };
   queueCounts: { open: number; closed: number; all: number; unassigned: number };
@@ -80,7 +82,6 @@ function filters(query: DashboardQuery): Prisma.RequestWhereInput[] {
       { requestType: { is: { name: { contains: query.search, mode: 'insensitive' } } } },
     ] });
   }
-  if (query.queue === 'unassigned') out.push({ assignedToId: null });
   return out;
 }
 function order(query: DashboardQuery): Prisma.RequestOrderByWithRelationInput[] {
@@ -166,6 +167,7 @@ export async function getAgentDashboard(principal: PolicyPrincipal, query: Dashb
   const now = new Date();
   const scopes = availableScopes(principal);
   if (!scopes.includes(query.scope)) throw new Error('Dashboard scope is not allowed');
+  if (query.attentionOnly && query.queue !== 'open') throw new Error('Attention requires the open queue');
   if (query.queue === 'unassigned' && query.scope === 'mine') throw new Error('Unassigned queue is not allowed in My work scope');
 
   const base = buildRequestListScope(principal);
@@ -173,20 +175,22 @@ export async function getAgentDashboard(principal: PolicyPrincipal, query: Dashb
   const requestType = query.requestTypeId ? { requestTypeId: query.requestTypeId } : {};
   const common = and(base, selectedScope, requestType);
   const active = and(common, { status: { notIn: CLOSED } });
-  const closed = and(common, { status: { in: CLOSED } });
-  const tableFilters = filters(query);
-  const tableWhere = and(common, queueWhere(query.queue), ...tableFilters);
+  const tabBase = and(common, ...filters(query));
+  const tabOpen = and(tabBase, queueWhere('open'));
+  const unassigned = and(tabOpen, { assignedToId: null });
+  const tableWhere = query.queue === 'unassigned' ? unassigned : and(tabBase, queueWhere(query.queue));
   const from = new Date(now.getTime() - 30 * DAY_MS);
 
   return prisma.$transaction(async (tx) => {
-    const sqlPage = query.slaState || query.sort === 'urgency'
-      ? (await tx.$queryRaw<{ ids: string[]; total: number }[]>(buildDashboardSlaPageQuery(principal, query, now)))[0] ?? { ids: [], total: 0 }
+    const sqlPage = query.attentionOnly || query.slaState || query.sort === 'urgency'
+      ? (await tx.$queryRaw<{ ids: string[]; total: number; counts?: AgentDashboardResponse['queueCounts'] }[]>(buildDashboardSlaPageQuery(principal, query, now)))[0] ?? { ids: [], total: 0 }
       : null;
-    const [openCount, closedCount, allCount, unassignedCount, slaMetricsRows, avgRows, types, attentionRows, total] = await Promise.all([
+    const [openCount, tabOpenCount, closedCount, allCount, unassignedCount, slaMetricsRows, avgRows, types, attentionRows, total] = await Promise.all([
       tx.request.count({ where: active }),
-      tx.request.count({ where: closed }),
-      tx.request.count({ where: common }),
-      tx.request.count({ where: and(active, { assignedToId: null }) }),
+      sqlPage?.counts?.open ?? (query.priority || query.search ? tx.request.count({ where: tabOpen }) : null),
+      sqlPage?.counts?.closed ?? tx.request.count({ where: and(tabBase, queueWhere('closed')) }),
+      sqlPage?.counts?.all ?? tx.request.count({ where: tabBase }),
+      sqlPage?.counts?.unassigned ?? tx.request.count({ where: unassigned }),
       tx.$queryRaw<{ due_soon: number; breached: number }[]>(buildDashboardSlaMetricsQuery(principal, query.scope, query.requestTypeId, now)),
       tx.$queryRaw<{ average_hours: number | null; sample_size: number }[]>(resolutionAverageQuery(principal, query.scope, query.requestTypeId, from, now)),
       tx.request.findMany({ where: and(base, selectedScope, { requestTypeId: { not: null } }), distinct: ['requestTypeId'], orderBy: { requestType: { name: 'asc' } }, select: { requestType: { select: { id: true, name: true } } } }),
@@ -219,11 +223,12 @@ export async function getAgentDashboard(principal: PolicyPrincipal, query: Dashb
     });
     const slaMetrics = slaMetricsRows[0] ?? { due_soon: 0, breached: 0 };
     return {
+      supportsAttentionFilter: true as const,
       asOf: now.toISOString(), scope: query.scope,
       scopeLabel: query.scope === 'mine' ? 'My work' : query.scope === 'team' ? `My team · ${principal.agentTeam}` : 'All accessible work',
       availableScopes: scopes,
       metrics: { open: openCount, dueSoon: slaMetrics.due_soon, breached: slaMetrics.breached, avgResolutionHours: averageHours, resolutionSampleSize: sampleSize, resolutionWindow: { from: from.toISOString(), to: now.toISOString() } },
-      queueCounts: { open: openCount, closed: closedCount, all: allCount, unassigned: unassignedCount },
+      queueCounts: { open: tabOpenCount ?? openCount, closed: closedCount, all: allCount, unassigned: unassignedCount },
       requestTypes: types.flatMap((r) => r.requestType ? [r.requestType] : []),
       attention: { total: attentionSummary.total, tickets: attention },
       tickets: rows.map((r) => toTicket(r, now)),

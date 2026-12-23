@@ -12,6 +12,7 @@ export interface DashboardQuery {
   page: number;
   limit: 25 | 50 | 100;
   search?: string;
+  attentionOnly?: boolean;
   requestTypeId?: string;
   priority?: DashboardPriority;
   slaState?: DashboardSlaState;
@@ -27,6 +28,7 @@ export interface DashboardTicket {
   sla: { state: DashboardSlaState; dueAt: string | null; remainingMs: number | null; completedAt: string | null; evidence: 'resolution-clock' | 'legacy-request' | 'none' };
 }
 export interface AgentDashboardResponse {
+  supportsAttentionFilter?: boolean;
   asOf: string; scope: DashboardScope; scopeLabel: string; availableScopes: DashboardScope[];
   metrics: { open: number; dueSoon: number; breached: number; avgResolutionHours: number | null; resolutionSampleSize: number; resolutionWindow: { from: string; to: string } };
   queueCounts: { open: number; closed: number; all: number; unassigned: number };
@@ -39,6 +41,10 @@ export interface AgentDashboardResponse {
 export const agentDashboardService = {
   async get(query: DashboardQuery, signal?: AbortSignal): Promise<AgentDashboardResponse> {
     const response = await api.get<{ status: 'success'; data: AgentDashboardResponse }>('/requests/agent-dashboard', { params: query, signal });
-    return response.data.data;
+    const result = response.data.data;
+    if (query.attentionOnly && result.supportsAttentionFilter !== true) {
+      throw new Error('Attention filtering is unavailable. Clear the filter and try again.');
+    }
+    return result;
   },
 };

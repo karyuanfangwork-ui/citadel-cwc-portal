@@ -15,8 +15,8 @@ test.describe('Agent Dashboard accessibility acceptance', () => {
       await page.goto('/agent');
 
       await expect(page.getByRole('main')).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Agent Dashboard', level: 1 })).toBeVisible();
-      await expect(page.getByRole('searchbox', { name: 'Search tickets' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Support Queue', level: 1 })).toBeVisible();
+      await expect(page.getByRole('searchbox', { name: 'Search this queue' })).toBeVisible();
       await expect(page.getByRole('tablist', { name: 'Request queues' })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Ticket results' })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Ticket pagination' })).toBeVisible();

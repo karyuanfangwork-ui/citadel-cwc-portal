@@ -19,7 +19,7 @@ function errorStatus(error: unknown): number | undefined {
 
 export function useAgentDashboard(query: DashboardQuery) {
   const debouncedSearch = useDebouncedValue(query.search ?? '', SEARCH_DEBOUNCE_MS);
-  const queryKey = JSON.stringify({ ...query, search: debouncedSearch || undefined });
+  const queryKey = JSON.stringify({ ...query, search: query.search ? debouncedSearch || undefined : undefined });
   const effectiveQuery = useMemo(() => JSON.parse(queryKey) as DashboardQuery, [queryKey]);
   const [stored, setStored] = useState<{ key: string; data: AgentDashboardResponse } | null>(null);
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
@@ -53,8 +53,11 @@ export function useAgentDashboard(query: DashboardQuery) {
       setLoadingKey(null);
       setRefreshingKey(null);
       setErrorState({ key: queryKey, error });
-      if (hadData) setStaleKey(queryKey);
-      if (errorStatus(error) === 401 || errorStatus(error) === 403) setPollingDisabledKey(queryKey);
+      if (errorStatus(error) === 401 || errorStatus(error) === 403) {
+        setStored(null);
+        setStaleKey(null);
+        setPollingDisabledKey(queryKey);
+      } else if (hadData) setStaleKey(queryKey);
     });
 
     return () => controller.abort();
@@ -74,15 +77,18 @@ export function useAgentDashboard(query: DashboardQuery) {
     };
   }, [pollingDisabledKey, queryKey, refresh]);
 
+  const failed = errorState?.key === queryKey;
   const data = stored?.key === queryKey
     ? stored.data
-    : stored && sameQueryExceptSearch(effectiveQuery, JSON.parse(stored.key) as DashboardQuery)
+    : !failed && stored && sameQueryExceptSearch(effectiveQuery, JSON.parse(stored.key) as DashboardQuery)
       ? stored.data
       : null;
   const storedQuery = stored ? JSON.parse(stored.key) as DashboardQuery : null;
   const searching = Boolean(data && (query.search ?? '') !== (storedQuery?.search ?? ''));
   return {
     data,
+    options: stored?.data && { scopes: stored.data.availableScopes, types: stored.data.requestTypes },
+    summary: storedQuery?.scope === query.scope && storedQuery.requestTypeId === query.requestTypeId ? stored?.data : undefined,
     searching,
     initialLoading: !data && loadingKey === queryKey,
     refreshing: Boolean(data) && refreshingKey === queryKey,

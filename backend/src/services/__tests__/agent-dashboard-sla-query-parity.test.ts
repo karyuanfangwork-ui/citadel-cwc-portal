@@ -96,6 +96,19 @@ const fixtures: Fixture[] = [
 ];
 
 describe('SQL and pure dashboard SLA classifier parity (read-only synthetic fixtures)', () => {
+  it.each([
+    [0, 'BREACHED'], [1, 'DUE_SOON'], [24 * hour, 'DUE_SOON'], [24 * hour + 1, 'ON_TRACK'],
+  ] as const)('classifies legacy and resolution deadlines at offset %i ms as %s', async (offset, expected) => {
+    const due = new Date(now.getTime() + offset);
+    for (const fixture of [
+      activeFixture('legacy', { legacyDueAt: due }),
+      activeFixture('clock', { currentCount: 1, currentStatus: 'ACTIVE', currentDueAt: due }),
+    ]) {
+      expect(pureState(fixture)).toBe(expected);
+      await expect(sqlState(fixture)).resolves.toBe(expected);
+    }
+  });
+
   it.each(fixtures)('$label', async (fixture) => {
     await expect(sqlState(fixture)).resolves.toBe(pureState(fixture));
   });

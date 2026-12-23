@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma';
+import { stripHtml } from '../utils/sanitize';
 import crypto from 'crypto';
 import { sendEmail, renderTemplate, renderHtmlTemplate } from './email.service';
 import { logger } from '../utils/logger';
@@ -237,11 +238,12 @@ async function loadRelatedRequestVars(relatedRequestId?: string | null): Promise
     ? `${relatedReq.assignedTo.firstName} ${relatedReq.assignedTo.lastName}`
     : '';
 
+  const summary = stripHtml(relatedReq.summary);
   return {
     requestId: relatedReq.referenceNumber,
-    requestTitle: relatedReq.summary,
+    requestTitle: summary,
     referenceNumber: relatedReq.referenceNumber,
-    summary: relatedReq.summary,
+    summary,
     requestUuid: relatedRequestId,
     status: relatedReq.status,
     priority: relatedReq.priority ?? '',

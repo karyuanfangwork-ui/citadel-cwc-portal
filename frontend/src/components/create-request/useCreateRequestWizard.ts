@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { stripHtml } from '../../utils/format';
 import { serviceDeskService } from '../../services/serviceDesk.service';
 import { entityService } from '../../services/entity.service';
 import apiClient from '../../services/api';
@@ -128,7 +129,7 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
     }
 
     if (code === 'GET_IT_HELP' || code === 'REPORT_SYSTEM_PROBLEM' || code === 'EMAIL_MANAGEMENT') {
-      const desc = (formData.description || '').trim();
+      const desc = stripHtml(formData.description);
       if (!desc) {
         // For EMAIL_MANAGEMENT, also try building from custom fields if no description
         if (code === 'EMAIL_MANAGEMENT') {
@@ -169,7 +170,7 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
       if (firstLine.length <= summaryMaxLen) {
         shortSummary = firstLine;
       } else {
-        const truncated = firstLine.substring(0, summaryMaxLen);
+        const truncated = firstLine.substring(0, summaryMaxLen).replace(/[\uD800-\uDBFF]$/, '');
         const lastSpace = truncated.lastIndexOf(' ');
         shortSummary = lastSpace > summaryMaxLen * 0.6 ? truncated.substring(0, lastSpace) : truncated;
       }
@@ -305,7 +306,7 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
     }
     const summary = parts.join(' ').trim();
     return summary ? `New Hire: ${summary}` : '';
-  }, [isAutoSummary, formData.customFields, entityOptions, selectedRequestType]);
+  }, [isAutoSummary, formData.description, formData.customFields, entityOptions, selectedRequestType]);
   // P03 Task 13: Classification-driven confidentiality.
   // CONFIDENTIAL/RESTRICTED types always force confidentiality.
   // INTERNAL types allow the user to toggle. If the type doesn't yet
