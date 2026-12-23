@@ -210,6 +210,33 @@ describe('P6-04: Transition Guards', () => {
   // ── 2. Assignment guard ────────────────────────────────────────────────
 
   describe('2. Assignment guard for IT procurement', () => {
+    it('does not let hardware payment enter the final payment-done node', async () => {
+      mockPrisma.request.findUnique.mockResolvedValue(makeRequest({
+        status: 'PAYMENT_PROCESSING_IT',
+        assignedToId: 'finance-agent',
+        requestType: { code: 'NEW_HARDWARE', workflow: { code: 'IT_HARDWARE_PROCUREMENT', steps: [] } },
+      }));
+
+      await expect(transitionRequest('req-001', 'PAYMENT_DONE_IT', {
+        userId: 'finance-agent', userName: 'Finance Agent', skipValidation: true,
+      })).rejects.toThrow(/hardware payment must advance to procurement/i);
+      expect(mockPrisma.request.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('allows software payment to enter its payment-done milestone', async () => {
+      mockPrisma.request.findUnique.mockResolvedValue(makeRequest({
+        status: 'PAYMENT_PROCESSING_IT',
+        assignedToId: 'finance-agent',
+        requestType: { code: 'SOFTWARE_INSTALLATION', workflow: { code: 'IT_PROCUREMENT', steps: [] } },
+      }));
+
+      const result = await transitionRequest('req-001', 'PAYMENT_DONE_IT', {
+        userId: 'finance-agent', userName: 'Finance Agent', skipValidation: true,
+        skipNotifications: true, skipSlaPause: true, skipAutoAssignment: true,
+      });
+      expect(result.success).toBe(true);
+    });
+
     it('blocks PROCUREMENT_IN_PROGRESS→HARDWARE_ORDERED by non-assigned user', async () => {
       mockPrisma.request.findUnique.mockResolvedValue(
         makeRequest({

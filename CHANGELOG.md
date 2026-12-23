@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Workflow Designer (local): save IT Hardware Procurement v2 with the obsolete Payment Processing → Payment Done edge and final Payment Done node removed; preserve the direct procurement edge and all other graph rules. The administrator subsequently published v2, automatically remapping IT-00028 and IT-00031 to procurement. This status-only remap did not populate payment fields or reassign either ticket; software workflow and production remain unchanged.
+- IT hardware payment: advance from payment processing directly to procurement with payment details in the same governed transition. Block the legacy hardware payment-done dead end while preserving the software payment/delivery route. The code change itself did not mutate historical tickets or publish a workflow; the separate local v2 publication is recorded above.
 - CRM and Credit: validate forecast selections against the existing four options and remove an unreachable Facilities heading check. Application and Facilities retain their separate editors.
 
 - Request detail: clean up rich-text titles, show one precise SLA timer and distinguish review, cancellation and rejection. Compact the responsive header, metadata and history while preserving export permissions, workflow rules, recorded events and historical data.

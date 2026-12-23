@@ -124,7 +124,7 @@ const IT_HARDWARE: TransitionDef[] = [
   { fromStatus: 'PENDING_CFO_APPROVAL_IT', toStatus: 'CFO_REJECTED_IT', transitionLabel: 'REJECT', requiresComment: true },
   { fromStatus: 'CFO_APPROVED_IT', toStatus: 'PAYMENT_PROCESSING_IT', transitionLabel: 'ADVANCE', requiresComment: false },
   { fromStatus: 'CFO_REJECTED_IT', toStatus: 'REJECTED', transitionLabel: 'CLOSE', requiresComment: false },
-  { fromStatus: 'PAYMENT_PROCESSING_IT', toStatus: 'PAYMENT_DONE_IT', transitionLabel: 'ADVANCE', requiresComment: false },
+  { fromStatus: 'PAYMENT_PROCESSING_IT', toStatus: 'PROCUREMENT_IN_PROGRESS', transitionLabel: 'ADVANCE', requiresComment: false },
 ];
 
 // ── Finance Purchase Requisition ──────────────────────────────────────────

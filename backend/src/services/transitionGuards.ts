@@ -97,6 +97,7 @@ const IT_PROCUREMENT_TRANSITIONS: Array<[string, string]> = [
   ['HARDWARE_RECEIVED', 'SOFTWARE_PROVISIONED'],
   ['SOFTWARE_PROVISIONED', 'RESOLVED'],
   ['PAYMENT_PROCESSING_IT', 'PAYMENT_DONE_IT'],
+  ['PAYMENT_PROCESSING_IT', 'PROCUREMENT_IN_PROGRESS'],
   ['PAYMENT_DONE_IT', 'PENDING_DELIVERY_IT'],
   ['PAYMENT_DONE_IT', 'PROCUREMENT_IN_PROGRESS'],
   ['PENDING_DELIVERY_IT', 'RESOLVED'],
@@ -112,6 +113,15 @@ for (const [from, to] of IT_PROCUREMENT_TRANSITIONS) {
     return null;
   });
 }
+
+// Legacy published hardware graphs mark PAYMENT_DONE_IT final. Block every
+// status-mutation path from stranding another hardware request at that node.
+registerTransitionGuard('PAYMENT_PROCESSING_IT→PAYMENT_DONE_IT', async (request) => {
+  if (request.requestType?.workflow?.code === 'IT_HARDWARE_PROCUREMENT') {
+    return 'Hardware payment must advance to procurement';
+  }
+  return null;
+});
 
 // ---------------------------------------------------------------------------
 // 4. Service-desk guard — IT-specific transitions must be on IT service desk

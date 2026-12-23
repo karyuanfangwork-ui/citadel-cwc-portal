@@ -844,19 +844,23 @@ export const markPaymentDone = async (req: Request, res: Response) => {
     const workflowCode = request.requestType?.workflow?.code || '';
     const isHardwareProcurement = workflowCode === 'IT_HARDWARE_PROCUREMENT';
 
-    // Step 1: PAYMENT_PROCESSING_IT → PAYMENT_DONE_IT
-    await transitionRequest(id, 'PAYMENT_DONE_IT', {
-      ...transitionOpts(req, {
-        comment: `Payment completed. Reference: ${paymentReference}, Amount: ${amount}${notes ? '. ' + notes : ''}`,
-        source: 'it-workflow/payment-done',
-      }),
-    });
-
-    // Step 2: PAYMENT_DONE_IT → PROCUREMENT_IN_PROGRESS (hardware) or PENDING_DELIVERY_IT (software)
+    // Hardware's published graph goes directly from payment processing to
+    // procurement. Do not commit PAYMENT_DONE_IT first: it is a final node in
+    // that graph, and a failed follow-up would strand the request there.
     const nextStatus = isHardwareProcurement ? 'PROCUREMENT_IN_PROGRESS' : 'PENDING_DELIVERY_IT';
     const existingCustomFields = (request.customFields as Record<string, unknown>) || {};
+    if (!isHardwareProcurement) {
+      // Software retains the payment-done milestone before pending delivery.
+      await transitionRequest(id, 'PAYMENT_DONE_IT', transitionOpts(req, {
+        comment: `Payment completed. Reference: ${paymentReference}, Amount: ${amount}${notes ? '. ' + notes : ''}`,
+        source: 'it-workflow/payment-done',
+      }));
+    }
     await transitionRequest(id, nextStatus, {
       ...transitionOpts(req, {
+        comment: isHardwareProcurement
+          ? `Payment completed. Reference: ${paymentReference}, Amount: ${amount}${notes ? '. ' + notes : ''}`
+          : undefined,
         source: 'it-workflow/payment-done',
         requestPatch: {
           customFields: {
