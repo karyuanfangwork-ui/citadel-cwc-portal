@@ -1,7 +1,18 @@
 import apiClient from './api';
 import { RequestStatus, RequestPriority } from '../../types';
 
-interface RequestFilters {
+export type RequestBucket = 'open' | 'needs-action' | 'completed' | 'all';
+
+export interface MyRequestSummary {
+    open: number;
+    needsAction: number;
+    completed: number;
+    asOf: string;
+}
+
+export interface RequestFilters {
+    view?: 'created';
+    bucket?: RequestBucket;
     page?: number;
     limit?: number;
     status?: string;  // Single status or comma-separated for multiple
@@ -56,8 +67,15 @@ export interface RequestParticipant {
 }
 
 export const requestService = {
+    async getMySummary(signal?: AbortSignal): Promise<MyRequestSummary> {
+        const response = await apiClient.get('/requests/my-summary', { signal });
+        return response.data.data;
+    },
+
     async getAllRequests(filters: RequestFilters = {}, signal?: AbortSignal) {
         const params = new URLSearchParams();
+        if (filters.view) params.set('view', filters.view);
+        if (filters.bucket) params.set('bucket', filters.bucket);
         if (filters.page) params.append('page', filters.page.toString());
         if (filters.limit) params.append('limit', filters.limit.toString());
         if (filters.status) params.append('status', filters.status);

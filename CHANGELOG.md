@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-24
+
+- Workplace dashboard: show full personal request totals with matching filters, independent retries, recent actions, role-specific work links and a responsive service desk grid. Add searchable New Request and keyboard-accessible navigation, preserve the existing support link and hide unpublished policy links. Search now enforces the request list’s confidentiality rules and catalogue visibility. No workflow, approval, permission or managed-content changes.
+
 ## 2026-12-23
 
 - Workflow Designer (local): save IT Hardware Procurement v2 with the obsolete Payment Processing → Payment Done edge and final Payment Done node removed; preserve the direct procurement edge and all other graph rules. The administrator subsequently published v2, automatically remapping IT-00028 and IT-00031 to procurement. This status-only remap did not populate payment fields or reassign either ticket; software workflow and production remain unchanged.

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import notificationService, { Notification } from '../services/notification.service';
 import { useNotifications } from '../context/NotificationContext';
@@ -32,6 +33,8 @@ function stripHtml(html: string): string {
 
 export default function NotificationDropdown() {
   const navigate = useNavigate();
+  const descriptionId = React.useId();
+  const { t } = useTranslation();
   const { unreadCount, setUnreadCount, recentNotification } = useNotifications();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -119,17 +122,19 @@ export default function NotificationDropdown() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell button */}
+      <span id={descriptionId} role="status" className="sr-only">{unreadCount} {t('workload.unread', 'unread')}</span>
       <button
         onClick={handleToggle}
-        aria-label="Notifications"
+        aria-label={t('workload.notifications', 'Notifications')}
+        aria-describedby={descriptionId}
+        aria-expanded={open}
         className="relative flex items-center justify-center h-10 w-10 min-w-0 rounded-full bg-[#e8edf2] hover:bg-[#d0d8e2] transition-colors"
       >
         <span data-testid="notification-icon-wrapper" className="flex h-6 w-6 min-w-0 items-center justify-center overflow-hidden">
           <span className="material-symbols-outlined block whitespace-nowrap text-[#0e141b] text-xl">notifications</span>
         </span>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full h-5 w-5 flex items-center justify-center font-bold leading-none">
+          <span className="absolute top-0 right-0 bg-red-700 text-white text-[10px] rounded-full h-4 min-w-4 px-1 flex items-center justify-center font-bold leading-none">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

@@ -13,6 +13,7 @@ router.use(authenticate);
  * @access  Private
  */
 router.get('/', searchController.globalSearch);
+router.get('/services', searchController.services);
 
 /**
  * @route   GET /api/v1/search/requests

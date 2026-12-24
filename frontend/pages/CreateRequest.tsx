@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import Breadcrumbs from '../src/components/Breadcrumbs';
 import { requestService } from '../src/services/request.service';
 import { useToast } from '../src/context/ToastContext';
@@ -26,7 +26,8 @@ const CreateRequest = () => {
     const toast = useToast();
     const { user } = useAuth();
 
-    const wizard = useCreateRequestWizard(deskId!, categoryId!, deskType!);
+    const [params] = useSearchParams();
+    const wizard = useCreateRequestWizard(deskId!, categoryId!, deskType!, params.get('type'));
 
     // Draft auto-save with localStorage
     const draftKey = `request_${deskId}_${categoryId}_${wizard.selectedRequestType?.id || 'unselected'}`;

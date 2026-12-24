@@ -1,0 +1,103 @@
+.workplace-home {
+  container-type: inline-size;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.workplace-home :is(a, button):focus-visible {
+  outline: 3px solid var(--color-brand-700);
+  outline-offset: 3px;
+}
+.workplace-home button { cursor: pointer; }
+.workplace-home .home-muted { color: var(--color-text-secondary); }
+.home-link { color: var(--color-brand-700); font-weight: 700; font-size: 0.875rem; }
+.home-link:hover, .home-row:hover .home-link { text-decoration: underline; }
+.home-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 0.375rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--color-brand-700);
+  color: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.home-primary:hover { background: var(--color-brand-900); }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.home-card {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workplace-home :is(a, button).home-card { transition: border-color 150ms, box-shadow 150ms; }
+}
+.workplace-home :is(a, button).home-card:hover {
+  border-color: var(--tone, var(--color-brand-700));
+  box-shadow: var(--shadow-md);
+}
+.home-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--tone, var(--color-text-secondary));
+  background: color-mix(in srgb, currentColor 10%, var(--color-surface));
+}
+.home-card[data-tone='open'] { --tone: var(--color-brand-700); }
+.home-card[data-tone='IT'] { --tone: var(--color-it-500); }
+.home-card:is([data-tone='HR'], [data-tone='completed']) { --tone: var(--color-hr-500); }
+.home-card:is([data-tone='FINANCE'], [data-tone='needsAction']) { --tone: var(--color-fin-500); }
+.home-card[data-tone='ESM'] { --tone: var(--color-violet-600); }
+.dark .home-card[data-tone='ESM'] { --tone: var(--color-violet-300); }
+.home-card[data-tone='needsAction'] strong, .home-review { color: var(--color-amber-800); font-weight: 700; }
+.dark .home-card[data-tone='needsAction'] strong, .dark .home-review { color: var(--color-warning); }
+.home-desk {
+  text-align: start;
+  padding: 1rem;
+  border-top: 3px solid var(--tone, var(--color-brand-500));
+}
+.home-notice { border-inline-start: 4px solid var(--tone, var(--color-info)); }
+.home-notice[data-priority='CRITICAL'] { --tone: var(--color-danger); }
+.home-notice[data-priority='HIGH'] { --tone: var(--color-warning); }
+.home-notice[data-priority='LOW'] { --tone: var(--color-success); }
+.home-loading .home-card { min-height: 5.5rem; background: var(--color-surface-muted); }
+.home-loading.home-desks .home-card { min-height: 10rem; }
+.home-loading.home-announcements .home-card { min-height: 1.25rem; }
+.home-row {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  padding: 0.875rem 1rem;
+}
+.home-row + .home-row { border-top: 1px solid var(--color-border); }
+.home-row:hover { background: var(--color-surface-subtle); }
+.home-row .home-link::after { position: absolute; inset: 0; content: ''; }
+.home-status {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-full);
+}
+@container (min-width: 33rem) {
+  .home-desks:not([data-count='1']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-row { grid-template-columns: 2fr 1fr; gap: 0.75rem; }
+}
+@container (min-width: 46rem) {
+  .home-totals, .home-desks[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-row { grid-template-columns: 2fr 1fr 1.3fr 1fr; }
+}
+@container (min-width: 62rem) {
+  .home-desks:not([data-count='1'], [data-count='2'], [data-count='3']) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-desks[data-count='5'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

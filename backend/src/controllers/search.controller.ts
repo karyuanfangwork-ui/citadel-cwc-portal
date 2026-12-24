@@ -3,40 +3,58 @@ import { asyncHandler } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { policyService } from '../security/policy.service';
 import { principalFromAuth } from '../security/resource-scope.service';
+import { buildRequestListScope } from '../security/request-list-scope';
 
 import prisma from '../utils/prisma';
 
+import { searchCatalogue } from '../services/searchCatalogue.service';
+
+function searchLimit(value: unknown) {
+    const n = Number(value);
+    return Number.isInteger(n) && n > 0 ? Math.min(n, 50) : 10;
+}
+
 class SearchController {
+    services = asyncHandler(async (req: AuthRequest, res: Response) => {
+        const { q, limit, offset } = req.query;
+        const skip = Number(offset);
+        const data = await searchCatalogue(
+            principalFromAuth(req.user!), typeof q === 'string' ? q.trim() : '', searchLimit(limit),
+            Number.isSafeInteger(skip) && skip > 0 ? skip : 0,
+        );
+        res.json({ status: 'success', data });
+    });
+
     globalSearch = asyncHandler(async (req: AuthRequest, res: Response) => {
         const { q, limit = '10' } = req.query;
 
-        if (!q) {
+        if (typeof q !== 'string' || !q.trim() || !req.user?.tenantId) {
             return res.json({
                 status: 'success',
                 data: {
                     requests: [],
                     articles: [],
                     users: [],
+                    services: [],
                 },
             });
         }
 
-        const searchTerm = q as string;
-        const limitNum = parseInt(limit as string, 10);
+        const searchTerm = q.trim();
+        const limitNum = searchLimit(limit);
 
         // P02-11: Use policy service for department-scoped visibility
         // instead of role-based confidentiality flag
         const principal = principalFromAuth(req.user!);
-        const requestVisible = policyService.buildVisibleWhere(principal, 'request');
+        const requestVisible = buildRequestListScope(principal);
         const kbVisible = policyService.buildVisibleWhere(principal, 'kb_article');
 
         // Search across multiple resources
-        const [requests, articles, users] = await Promise.all([
+        const [requests, articles, users, catalogue] = await Promise.all([
             // Search requests — department-scoped via policy
             prisma.request.findMany({
                 where: {
-                    deletedAt: null,
-                    ...(requestVisible.AND || requestVisible.OR ? requestVisible : {}),
+                    AND: [requestVisible],
                     OR: [
                         { referenceNumber: { contains: searchTerm, mode: 'insensitive' } },
                         { summary: { contains: searchTerm, mode: 'insensitive' } },
@@ -54,7 +72,7 @@ class SearchController {
                     where: {
                         isPublished: true,
                         deletedAt: null,
-                        ...(kbVisible.AND || kbVisible.OR ? kbVisible : {}),
+                        AND: [kbVisible],
                         OR: [
                             { title: { contains: searchTerm, mode: 'insensitive' } },
                             { content: { contains: searchTerm, mode: 'insensitive' } },
@@ -67,6 +85,7 @@ class SearchController {
             req.user!.roles.includes('ADMIN') || req.user!.roles.includes('AGENT')
                 ? prisma.user.findMany({
                     where: {
+                        tenantId: principal.tenantId,
                         isActive: true,
                         OR: [
                             { email: { contains: searchTerm, mode: 'insensitive' } },
@@ -84,6 +103,7 @@ class SearchController {
                     },
                 })
                 : [],
+            searchCatalogue(principal, searchTerm, limitNum),
         ]);
 
         res.json({
@@ -92,6 +112,7 @@ class SearchController {
                 requests,
                 articles,
                 users,
+                services: catalogue.services,
             },
         });
     });
@@ -105,32 +126,14 @@ class SearchController {
 
         // P02-11: Use policy service for department-scoped visibility
         const principal = principalFromAuth(req.user!);
-        const requestVisible = policyService.buildVisibleWhere(principal, 'request');
-
-        const where: any = {
-            deletedAt: null,
-        };
-
-        // Merge policy visibility conditions
-        if (requestVisible.AND || requestVisible.OR) {
-            where.AND = [
-                ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
-                requestVisible,
-            ];
-        }
+        const where = buildRequestListScope(principal);
 
         if (q) {
-            const searchConditions = [
+            where.OR = [
                 { referenceNumber: { contains: q as string, mode: 'insensitive' } },
                 { summary: { contains: q as string, mode: 'insensitive' } },
                 { description: { contains: q as string, mode: 'insensitive' } },
             ];
-            // Merge search conditions with existing AND
-            if (where.AND) {
-                where.AND = [...(Array.isArray(where.AND) ? where.AND : [where.AND]), { OR: searchConditions }];
-            } else {
-                where.OR = searchConditions;
-            }
         }
 
         const [requests, total] = await Promise.all([

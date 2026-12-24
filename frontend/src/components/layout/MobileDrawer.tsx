@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useFocusTrap } from '@/src/hooks/useFocusTrap';
+import NavigationGroups from './NavigationGroups';
 import type { NavLinkConfig } from './navConfig';
 import type { User } from '@/src/context/AuthContext';
 
@@ -40,19 +42,13 @@ type MobileDrawerProps = {
   onLogout: () => void;
 };
 
-const groupLabels: Record<string, string> = {
-  primary: 'Main',
-  'service-desks': 'Service Desks',
-  tools: 'Modules',
-  admin: 'Admin',
-};
-
 export default function MobileDrawer({ isOpen, onClose, navLinks, isActive, user, onOOO, onLogout }: MobileDrawerProps) {
   const drawerRef = useFocusTrap(isOpen);
+  const { t } = useTranslation();
+  const searchLabel = t('discovery.search', 'Search requests and services');
   const navigate = useNavigate();
   const location = useLocation();
-  const visibleLinks = navLinks.filter((l) => l.show);
-  const groups = ['primary', 'service-desks', 'tools', 'admin'] as const;
+
 
   // Escape closes drawer
   React.useEffect(() => {
@@ -124,43 +120,20 @@ export default function MobileDrawer({ isOpen, onClose, navLinks, isActive, user
           className="px-4 pt-4"
         >
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-xl">search</span>
+            <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-xl">search</span>
             <input
               name="q"
-              type="text"
-              placeholder="Search requests and articles..."
-              className="w-full pl-10 pr-4 py-2 bg-[#f0f2f5] border-none rounded-cwc-md text-sm focus:ring-2 focus:ring-brand-700/20 outline-none"
+              type="search"
+              aria-label={searchLabel}
+              placeholder={searchLabel}
+              className="w-full pl-10 pr-4 py-2 bg-surface-muted text-text-primary border border-cwc-border rounded-cwc-md text-sm focus:ring-2 focus:ring-brand-700 outline-none"
             />
           </div>
         </form>
 
         {/* Nav links */}
         <nav className="flex flex-col py-2 flex-1 overflow-y-auto">
-          {groups.map((group) => {
-            const links = visibleLinks.filter((l) => l.group === group);
-            if (links.length === 0) return null;
-            return (
-              <React.Fragment key={group}>
-                <p className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-text-tertiary">
-                  {groupLabels[group]}
-                </p>
-                {links.map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    onClick={onClose}
-                    aria-current={isActive(link.to) ? 'page' : undefined}
-                    className={`flex items-center gap-2.5 px-4 py-3 text-sm font-semibold transition-colors ${
-                      isActive(link.to) ? 'bg-brand-50 text-brand-700' : 'text-text-secondary hover:bg-gray-50'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-lg">{link.icon}</span>
-                    {link.label}
-                  </Link>
-                ))}
-              </React.Fragment>
-            );
-          })}
+          <NavigationGroups navLinks={navLinks} isActive={isActive} onClose={onClose} />
         </nav>
 
         {/* User section */}

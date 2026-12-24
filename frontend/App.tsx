@@ -112,27 +112,25 @@ import ForgotPassword from './src/pages/ForgotPassword';
 import ResetPassword from './src/pages/ResetPassword';
 import NotFound from './pages/NotFound';
 
+import { WorkloadProvider } from './src/components/layout/Workload';
+import { useTranslation } from 'react-i18next';
 import LeftRail from './src/components/layout/LeftRail';
 import { RequestNavigation, type RequestParent } from './src/components/layout/requestNavigation';
 import MobileDrawer from './src/components/layout/MobileDrawer';
 import TopBar from './src/components/layout/TopBar';
 import { buildNavLinks } from './src/components/layout/navConfig';
 
-const Footer = () => (
-  <footer className="mt-auto min-w-0 border-t border-gray-100 bg-white py-4">
-    <div className="mx-auto flex min-w-0 max-w-[1440px] flex-col items-center justify-between gap-4 px-6 md:flex-row">
-      <div className="flex min-w-0 w-full items-center justify-center gap-2 text-center text-gray-600 md:w-auto md:justify-start md:text-left">
-        <span className="material-symbols-outlined text-xl" aria-hidden="true">corporate_fare</span>
-        <span className="min-w-0 break-words text-xs font-bold uppercase tracking-widest">© 2026 Citadel Group Technologies Sdn Bhd</span>
+const Footer = () => {
+  const { t } = useTranslation();
+  return (
+    <footer className="mt-auto min-w-0 shrink-0 border-t border-cwc-border bg-surface py-2">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 text-center text-xs text-text-secondary sm:justify-between sm:px-8">
+        <span className="font-bold uppercase tracking-wide">© {new Date().getFullYear()} Citadel Group Technologies Sdn Bhd</span>
+        <a href="mailto:support@citadelgroup.com.my" className="font-semibold hover:underline">{t('dashboard.contactSupport')}</a>
       </div>
-      <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-2 text-xs font-medium text-gray-500 md:w-auto md:flex-nowrap md:justify-end md:gap-8">
-        <span title="Coming soon">Privacy Policy</span>
-        <span title="Coming soon">Terms of Service</span>
-        <a href="mailto:support@citadelgroup.com.my" className="hover:text-[#0052cc]">Contact Support</a>
-      </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 const NotificationToast = () => {
   const navigate = useNavigate();
@@ -175,7 +173,7 @@ const NotificationToast = () => {
 };
 
 const AppShell = () => {
-  const { user, logout, updateOutOfOffice } = useAuth();
+  const { user, loading, logout, updateOutOfOffice } = useAuth();
   const location = useLocation();
   const isRequest = location.pathname.startsWith('/request/');
   const [requestParent, setRequestParent] = React.useState<RequestParent | null>(null);
@@ -226,6 +224,7 @@ const AppShell = () => {
 
   return (
     <NotificationProvider userId={user?.id ?? null}>
+      <WorkloadProvider user={loading ? null : user}>
       <div className="flex h-screen overflow-visible">
         {/* Left rail - desktop only */}
         <LeftRail
@@ -250,7 +249,7 @@ const AppShell = () => {
           </a>
           <EnvironmentBanner />
 
-          <main id="main-content" className="flex-grow overflow-auto">
+          <main id="main-content" className={`flex-grow overflow-auto ${location.pathname === '/' ? 'bg-surface-subtle' : ''}`}>
             <Routes>
               {/* Protected routes */}
               <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -269,7 +268,7 @@ const AppShell = () => {
                 </ProtectedRoute>
               } />
               <Route path="/it/hardware" element={<Navigate to="/it" replace />} />
-              <Route path="/agent" element={<ProtectedRoute><AgentDashboard /></ProtectedRoute>} />
+              <Route path="/agent" element={<ProtectedRoute><AgentDashboard key={location.key} /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute requirePermission="report:read"><Reports /></ProtectedRoute>} />
               <Route path="/insights" element={<ProtectedRoute requirePermission="report:read"><Insights /></ProtectedRoute>} />
               <Route path="/search" element={<ProtectedRoute><SearchResults /></ProtectedRoute>} />
@@ -376,6 +375,7 @@ const AppShell = () => {
       />
       <NotificationToast />
       <SessionExpiryBanner />
+      </WorkloadProvider>
     </NotificationProvider>
   );
 };

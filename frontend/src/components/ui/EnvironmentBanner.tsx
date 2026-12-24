@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import React, { useState } from 'react';
 
 type Env = 'local' | 'dev' | 'staging' | 'prod';
 
@@ -21,11 +22,10 @@ const STYLES: Record<Exclude<Env, 'prod'>, { bg: string; label: string }> = {
 
 export const EnvironmentBanner: React.FC = () => {
   const env = resolveEnv();
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    setDismissed(sessionStorage.getItem(STORAGE_KEY) === '1');
-  }, []);
+  const { t } = useTranslation();
+  const [dismissed, setDismissed] = useState(() => {
+    try { return sessionStorage.getItem(STORAGE_KEY) === '1'; } catch { return false; }
+  });
 
   if (env === 'prod' || dismissed) return null;
 
@@ -35,18 +35,18 @@ export const EnvironmentBanner: React.FC = () => {
     <div
       role="region"
       aria-label={`${label} environment notice`}
-      className={`${bg} text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-3 px-4 py-1.5`}
+      className={`${bg} text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-2 px-3 shrink-0`}
     >
       <span className="material-symbols-outlined text-base" aria-hidden="true">warning</span>
-      <span>{label} ENVIRONMENT — changes do not affect production.</span>
+      <span className="min-w-0 break-words">{label} {t('environment.safety', 'ENVIRONMENT — changes do not affect production.')}</span>
       <button
         type="button"
         onClick={() => {
-          sessionStorage.setItem(STORAGE_KEY, '1');
+          try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch { /* optional */ }
           setDismissed(true);
         }}
-        aria-label="Dismiss environment banner"
-        className="ml-2 opacity-80 hover:opacity-100"
+        aria-label={t('environment.dismiss', 'Dismiss environment banner')}
+        className="grid size-6 shrink-0 place-items-center rounded hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
       >
         <span className="material-symbols-outlined text-base" aria-hidden="true">close</span>
       </button>

@@ -51,7 +51,7 @@ export const KB_ARTICLES = [
   { title: 'Common connection error codes', excerpt: 'A glossary of common error codes (403, 502, etc.) and what they mean for your setup.' },
 ];
 
-export function useCreateRequestWizard(deskId: string, categoryId: string, deskType: string) {
+export function useCreateRequestWizard(deskId: string, categoryId: string, deskType: string, preferredType?: string | null) {
   const [step, setStep] = useState<WizardStep>('type');
   const [selectedRequestType, setSelectedRequestType] = useState<any>(null);
   const [category, setCategory] = useState<any>(null);
@@ -326,10 +326,10 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
 
   // Fetch category and request types
   useEffect(() => {
-    if (deskId && categoryId) {
-      fetchData();
-    }
-  }, [deskId, categoryId]);
+    const controller = new AbortController();
+    if (deskId && categoryId) void fetchData(controller.signal);
+    return () => controller.abort();
+  }, [deskId, categoryId, preferredType]);
 
   // Fetch entity list for entity-type dropdown fields
   useEffect(() => {
@@ -360,32 +360,39 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
       });
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = async (signal: AbortSignal) => {
     try {
       setLoading(true);
       setError(null);
 
       const cats = await serviceDeskService.getCategories(deskId!);
+      if (signal.aborted) return;
       const currentCat = cats.find((c: any) => c.id === categoryId);
       setCategory(currentCat || null);
 
       const types = await serviceDeskService.getRequestTypes(deskId!, categoryId);
+      if (signal.aborted) return;
 
       if (types && types.length > 0) {
         setRequestTypes(types);
 
-        // Auto-select first type if only one exists
-        if (types.length === 1) {
-          handleRequestTypeChange(types[0]);
+        const initial = preferredType
+          ? types.find((item: { id: string }) => item.id === preferredType)
+          : types.length === 1 ? types[0] : undefined;
+        if (initial) handleRequestTypeChange(initial);
+        else {
+          setSelectedRequestType(null);
+          if (preferredType) setError('This service is no longer available. Choose another service from the dashboard.');
         }
       } else {
         setError('No active request types found for this category.');
       }
     } catch (err: any) {
+      if (signal.aborted) return;
       console.error('Error fetching request data:', err);
       setError(friendlyMessage(err, 'Unable to load request form. Please try again.'));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
@@ -490,6 +497,7 @@ export function useCreateRequestWizard(deskId: string, categoryId: string, deskT
       case 'it': return 'IT Support';
       case 'hr': return 'Group HR';
       case 'finance': return 'Group Finance';
+      case 'esm': return 'Executive Services';
       default: return 'Service Desk';
     }
   };

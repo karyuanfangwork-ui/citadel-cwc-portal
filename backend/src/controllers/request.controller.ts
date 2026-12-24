@@ -18,6 +18,7 @@ import { resolveRequestCreationPolicy } from '../services/requestCreationPolicy.
 import { resolveHrExecutiveApprover } from '../services/hrExecutiveApprover.service';
 import { HrExecutiveApproverRole } from '@prisma/client';
 import { principalFromAuth } from '../security/resource-scope.service';
+import { getPersonalRequestSummary, parseRequestBucket, personalRequestFilters } from '../services/requestDashboard.service';
 import { buildRequestListScope } from '../security/request-list-scope';
 import { CLOSED_STATUSES } from '../constants/requestStatuses';
 
@@ -65,6 +66,11 @@ async function findFinanceCeo(tenantId: string | null | undefined, preferredUser
 }
 
 class RequestController {
+    getMySummary = asyncHandler(async (req: AuthRequest, res: Response) => {
+        const data = await getPersonalRequestSummary(principalFromAuth(req.user!), req.user!.executiveRole ?? null);
+        res.json({ status: 'success', data });
+    });
+
     /**
      * Get all requests with filters and pagination
      */
@@ -90,7 +96,9 @@ class RequestController {
         // One shared predicate keeps tenant/policy visibility, confidentiality,
         // and soft-delete rules identical across dashboard/list queries.
         const principal = principalFromAuth(req.user!);
-        const where: any = buildRequestListScope(principal);
+        const bucket = parseRequestBucket(req.query, principal.userId);
+        const filters = bucket ? await personalRequestFilters(principal, req.user!.executiveRole ?? null) : undefined;
+        const where: any = bucket && filters ? { AND: [filters[bucket]] } : buildRequestListScope(principal);
 
         // Status codes are catalog-backed strings. Keep filters syntactically
         // bounded here; runtime transition paths perform catalog validation.
@@ -202,15 +210,25 @@ class RequestController {
                         },
                     },
                 },
-                orderBy: {
-                    createdAt: 'desc',
-                },
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             }),
             prisma.request.count({ where }),
         ]);
 
-        // Add computed SLA pause info to each request in the list
+        // One bounded lookup reuses the exact count predicate for row guidance.
+        const candidates = requests.filter(row => row.requesterId === principal.userId &&
+            (row.status === 'ACTION_REQUIRED' || row.requestType?.code === 'NEW_HIRING'));
+        const actionIds = new Set<string>();
+        if (principal.tenantId && candidates.length && bucket !== 'completed') {
+            const personal = filters ?? await personalRequestFilters(principal, req.user!.executiveRole ?? null);
+            const matches = await prisma.request.findMany({
+                where: { AND: [personal['needs-action'], { id: { in: candidates.map(row => row.id) } }] },
+                select: { id: true, version: true },
+            });
+            for (const match of matches) actionIds.add(`${match.id}:${match.version}`);
+        }
         for (const request of requests) {
+            (request as any).needsMyAction = actionIds.has(`${request.id}:${request.version}`);
             (request as any).effectiveSlaDueAt = getEffectiveSlaDueAt(request);
             (request as any).slaPaused = request.slaPausedAt !== null;
         }

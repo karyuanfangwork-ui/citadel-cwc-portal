@@ -38,6 +38,7 @@ router.get('/agent-dashboard', validate(agentDashboardQuerySchema), getAgentDash
  * @access  Private — visibility scoped by policy service (P02-09)
  */
 router.get('/', requestController.getAllRequests);
+router.get('/my-summary', requestController.getMySummary);
 
 /**
  * @route   POST /api/v1/requests

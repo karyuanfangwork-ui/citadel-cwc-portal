@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/src/context/AuthContext';
 import NotificationDropdown from '@/src/components/NotificationDropdown';
@@ -41,9 +42,28 @@ type TopBarProps = {
 
 export default function TopBar({ navLinks, onMobileMenuToggle, mobileMenuOpen, onOOO, className = '' }: TopBarProps) {
   const { user, logout, isAuthenticated } = useAuth();
+  const { t } = useTranslation();
+  const searchLabel = t('discovery.search', 'Search requests and services');
   const navigate = useNavigate();
   const location = useLocation();
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+
+  const searchInput = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      const input = searchInput.current;
+      if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey ||
+          !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+          !input?.offsetWidth || mobileMenuOpen || document.querySelector('[aria-modal="true"], dialog[open]')) return;
+      if (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest('input, textarea, select, [role="textbox"]'))) return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    };
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, [mobileMenuOpen]);
 
   // Close user menu on click outside
   React.useEffect(() => {
@@ -96,12 +116,15 @@ export default function TopBar({ navLinks, onMobileMenuToggle, mobileMenuOpen, o
           }}
           className="relative hidden sm:block flex-1 max-w-md mx-4"
         >
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-xl">search</span>
+          <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-xl">search</span>
           <input
+            ref={searchInput}
+            aria-keyshortcuts="Control+k Meta+k"
             name="q"
-            type="text"
-            placeholder="Search requests and articles..."
-            className="w-full pl-10 pr-4 py-1.5 bg-black/5 border border-cwc-border/50 rounded-cwc-md text-sm focus:ring-2 focus:ring-brand-700/20 outline-none transition-all placeholder:text-text-secondary"
+            type="search"
+            aria-label={searchLabel}
+            placeholder={searchLabel}
+            className="w-full pl-10 pr-4 py-1.5 bg-surface-muted text-text-primary border border-cwc-border rounded-cwc-md text-sm focus:ring-2 focus:ring-brand-700 outline-none transition-all placeholder:text-text-secondary"
           />
         </form>
 
@@ -122,7 +145,7 @@ export default function TopBar({ navLinks, onMobileMenuToggle, mobileMenuOpen, o
                   onClick={(e) => { e.stopPropagation(); setUserMenuOpen(!userMenuOpen); }}
                   className="flex items-center gap-2 rounded-cwc-md px-2 py-1.5 hover:bg-gray-100 transition-colors"
                 >
-                  <div className="h-8 w-8 rounded-full bg-brand-700 flex items-center justify-center text-white text-sm font-bold">
+                  <div className="h-8 w-8 rounded-full bg-brand-700 flex items-center justify-center text-surface text-sm font-bold">
                     {user.firstName?.[0]}{user.lastName?.[0]}
                   </div>
                   <span className={`hidden md:inline material-symbols-outlined text-gray-600 text-lg transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>

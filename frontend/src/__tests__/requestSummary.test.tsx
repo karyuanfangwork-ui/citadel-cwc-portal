@@ -10,10 +10,12 @@ const request = {
   id: 'r', referenceNumber: 'IT-01', createdAt: '2026-01-01', status: 'OPEN',
   summary: 'Help: &lt;p&gt;VPN &lt;a target=&quot;_blank',
 };
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'owner', roles: [], permissions: [] } }) }));
 vi.mock('../services/request.service', () => ({ requestService: { getAllRequests: async () => ({ requests: [request] }) } }));
 const search = vi.hoisted(() => vi.fn());
-vi.mock('../services/search.service', () => ({ default: { search } }));
+vi.mock('../services/search.service', async importOriginal => ({
+  ...await importOriginal<typeof import('../services/search.service')>(), default: { search },
+}));
 
 it('shows the visible title in My Requests', async () => {
   render(<MemoryRouter><MyRequests /></MemoryRouter>);

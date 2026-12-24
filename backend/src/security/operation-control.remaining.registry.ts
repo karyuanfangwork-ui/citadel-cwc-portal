@@ -1178,6 +1178,16 @@ export const remainingOperationControls: OperationControl[] = [
     responseSchema: 'RequestDto', rateTier: 'write', auditEvent: 'finance.ceoApprover.reassign', auditFindingIds: [],
   },
   {
+    method: 'GET', path: '/requests/my-summary', owner: 'Requests', authentication: 'user',
+    coarsePermission: null, resourcePolicy: 'request:list', validation: 'none',
+    responseSchema: 'MyRequestSummary', rateTier: 'read', auditEvent: 'request.mySummary', auditFindingIds: [],
+  },
+  {
+    method: 'GET', path: '/search/services', owner: 'Search', authentication: 'user',
+    coarsePermission: null, resourcePolicy: 'search:services', validation: 'inline',
+    responseSchema: 'CatalogueSearchPage', rateTier: 'read', auditEvent: 'search.services', auditFindingIds: [],
+  },
+  {
     method: 'GET', path: '/requests/agent-dashboard', owner: 'Requests', authentication: 'user',
     coarsePermission: null, resourcePolicy: 'request:list', validation: 'agentDashboardQuerySchema',
     responseSchema: 'AgentDashboardDto', rateTier: 'read', auditEvent: 'request.agentDashboard.list', auditFindingIds: [8, 10, 12],
